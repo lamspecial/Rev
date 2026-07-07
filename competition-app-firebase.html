@@ -1,0 +1,1128 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>منافسة جودة الخدمة</title>
+
+<!-- React + ReactDOM (UMD) + Babel (للسماح بكتابة JSX مباشرة بدون أدوات بناء) -->
+<script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+<script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+<script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+
+<style>
+  html, body { margin: 0; padding: 0; }
+  #root { min-height: 100vh; }
+</style>
+</head>
+<body>
+<div id="root"></div>
+
+<!-- ============================================================ -->
+<!-- طبقة Firebase: تُهيّئ المشروع وتعرّض دوال بسيطة على window.fb  -->
+<!-- ============================================================ -->
+<script type="module">
+  import { initializeApp } from "https://www.gstatic.com/firebasejs/12.15.0/firebase-app.js";
+  import {
+    getFirestore, doc, setDoc, onSnapshot,
+  } from "https://www.gstatic.com/firebasejs/12.15.0/firebase-firestore.js";
+  import {
+    getAuth, signInAnonymously, onAuthStateChanged,
+  } from "https://www.gstatic.com/firebasejs/12.15.0/firebase-auth.js";
+
+  // إعدادات مشروعك في Firebase
+  const firebaseConfig = {
+    apiKey: "AIzaSyBDD2OJiWLW_9-8_OB-clP3ldue-9gIe68",
+    authDomain: "rev1-cb985.firebaseapp.com",
+    projectId: "rev1-cb985",
+    storageBucket: "rev1-cb985.firebasestorage.app",
+    messagingSenderId: "978623405416",
+    appId: "1:978623405416:web:9eb6deedb8fc5b30354add",
+  };
+
+  const app = initializeApp(firebaseConfig);
+  const db = getFirestore(app);
+  const auth = getAuth(app);
+
+  const DOC_REF = doc(db, "competition", "data");
+
+  function emptyData() {
+    return {
+      admin: { password: "admin123" },
+      branches: [{ id: "branch-main", name: "الفرع الرئيسي" }],
+      managers: [],
+      employees: [],
+      shifts: [],
+      ratings: [],
+      complaints: [],
+      safetyIncidents: [],
+      objections: [],
+      sabotageReports: [],
+    };
+  }
+
+  window.fb = {
+    ready: false,
+    async ensureAuth() {
+      if (auth.currentUser) return auth.currentUser;
+      return new Promise((resolve, reject) => {
+        const unsub = onAuthStateChanged(auth, (u) => {
+          if (u) { unsub(); resolve(u); }
+        }, reject);
+        signInAnonymously(auth).catch(reject);
+      });
+    },
+    // يشترك بالمستند ويستدعي callback في كل مرة تتغيّر فيها البيانات (بما فيها كتاباتنا نحن)
+    subscribe(callback) {
+      return onSnapshot(DOC_REF, async (snap) => {
+        if (!snap.exists()) {
+          const seed = emptyData();
+          await setDoc(DOC_REF, seed);
+          callback(seed);
+        } else {
+          callback(snap.data());
+        }
+      }, (err) => {
+        console.error("Firestore error:", err);
+        window.dispatchEvent(new CustomEvent("fb-error", { detail: err.message }));
+      });
+    },
+    async save(data) {
+      await setDoc(DOC_REF, data);
+    },
+  };
+
+  window.fb.ensureAuth()
+    .then(() => window.dispatchEvent(new Event("fb-ready")))
+    .catch((e) => window.dispatchEvent(new CustomEvent("fb-error", { detail: e.message })));
+</script>
+
+<!-- ============================================================ -->
+<!-- تطبيق React (JSX يُحوَّل مباشرة في المتصفح عبر Babel)         -->
+<!-- ============================================================ -->
+<script type="text/babel" data-presets="react">
+const { useState, useEffect, useMemo, useCallback } = React;
+
+/* ---------------- أيقونات بسيطة بديلة عن lucide-react ---------------- */
+function makeIcon(paths) {
+  return function Icon({ size = 16, color = "currentColor", style }) {
+    return (
+      <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color}
+           strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" style={style}>
+        {paths}
+      </svg>
+    );
+  };
+}
+const Star = makeIcon(<polygon points="12 2 15 9 22 9.3 16.5 14 18.5 21 12 17 5.5 21 7.5 14 2 9.3 9 9" />);
+const ThumbsDown = makeIcon(<path d="M17 14V2M22 13a2 2 0 0 1-2 2h-4.5l1 4-.5 1.5-6-6V4h9a2 2 0 0 1 2 2z" />);
+const MessageSquareWarning = makeIcon(<><path d="M21 11.5a8.38 8.38 0 0 1-9 8.4 8.5 8.5 0 0 1-4-1L3 20l1.1-4a8.38 8.38 0 0 1-1-4A8.5 8.5 0 0 1 12 3.6a8.38 8.38 0 0 1 9 7.9z"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></>);
+const ShieldAlert = makeIcon(<><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><line x1="12" y1="8" x2="12" y2="13"/><line x1="12" y1="16" x2="12.01" y2="16"/></>);
+const ShieldCheck = makeIcon(<><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/></>);
+const Users = makeIcon(<><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></>);
+const LogIn = makeIcon(<><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"/><polyline points="10 17 15 12 10 7"/><line x1="15" y1="12" x2="3" y2="12"/></>);
+const LogOut = makeIcon(<><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></>);
+const Plus = makeIcon(<><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></>);
+const Check = makeIcon(<polyline points="20 6 9 17 4 12"/>);
+const X = makeIcon(<><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></>);
+const Building2 = makeIcon(<><path d="M6 22V4a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v18"/><path d="M13 8h6a1 1 0 0 1 1 1v13"/><path d="M9 8h1"/><path d="M9 12h1"/><path d="M9 16h1"/><path d="M17 12h1"/><path d="M17 16h1"/></>);
+const UserCog = makeIcon(<><circle cx="9" cy="7" r="4"/><path d="M2 21v-2a4 4 0 0 1 4-4h3"/><circle cx="19" cy="15" r="2"/><path d="M19 11v1"/><path d="M19 18v1"/><path d="M22 15h-1"/><path d="M16 15h-1"/></>);
+const ClipboardList = makeIcon(<><rect x="8" y="2" width="8" height="4" rx="1"/><path d="M9 4H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2h-3"/><line x1="9" y1="11" x2="15" y2="11"/><line x1="9" y1="15" x2="15" y2="15"/></>);
+const Trophy = makeIcon(<><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0V4z"/><path d="M17 5h3a2 2 0 0 1-2 4h-1M7 5H4a2 2 0 0 0 2 4h1"/></>);
+const ArrowRight = makeIcon(<><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></>);
+const AlertTriangle = makeIcon(<><path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></>);
+const Clock = makeIcon(<><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></>);
+const Sparkles = makeIcon(<path d="M12 2l1.8 5.5L19 9l-5.2 1.5L12 16l-1.8-5.5L5 9l5.2-1.5L12 2zM19 15l.8 2.4L22 18l-2.2.6L19 21l-.8-2.4L16 18l2.2-.6L19 15z"/>);
+const ChevronLeft = makeIcon(<polyline points="15 18 9 12 15 6" />);
+const Info = makeIcon(<><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></>);
+const Loader2 = makeIcon(<path d="M21 12a9 9 0 1 1-6.219-8.56" />);
+
+/* ---------------- ثوابت نظام النقاط ---------------- */
+const POS_WEIGHT = 0.25;
+const NEG_WEIGHT = 0.5;
+const CAPS = { positive: 5, negative: 2, complaints: 2, safety: 2 };
+const TOTAL_MAX = CAPS.positive + CAPS.negative + CAPS.complaints + CAPS.safety;
+
+const COLORS = {
+  ink: "#33415C", inkSoft: "#5B6B85", sky: "#EAF4FB", pink: "#FBEAF2", lilac: "#F1ECFB",
+  gold: "#D9A441", coral: "#E88D9D", violet: "#9B8AC4", teal: "#5FB6A0",
+  brand: "#6E85B7", brandDark: "#4F639A", track: "rgba(51,65,92,0.09)",
+  glass: "rgba(255,255,255,0.58)", glassStrong: "rgba(255,255,255,0.78)",
+};
+
+const uid = () => Math.random().toString(36).slice(2, 10) + Date.now().toString(36).slice(-4);
+const todayISO = () => new Date().toISOString().slice(0, 10);
+const monthOf = (d) => (d || "").slice(0, 7);
+const thisMonth = () => todayISO().slice(0, 7);
+function fmtNum(n) {
+  const r = Math.round(n * 100) / 100;
+  return (Number.isInteger(r) ? r : r.toFixed(2)).toString();
+}
+
+/* ---------------- Hook البيانات (Firestore) ---------------- */
+function useAppData() {
+  const [data, setData] = useState(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(null);
+
+  useEffect(() => {
+    let unsub = null;
+    function start() {
+      unsub = window.fb.subscribe((d) => { setData(d); setLoading(false); });
+    }
+    if (window.fb && window.fb.ready) start();
+    const onReady = () => start();
+    const onErr = (e) => setError("تعذر الاتصال بقاعدة البيانات: " + e.detail);
+    window.addEventListener("fb-ready", onReady);
+    window.addEventListener("fb-error", onErr);
+    // في حال كان الاتصال جاهزاً بالفعل قبل تركيب المكوّن
+    window.fb && window.fb.ensureAuth().then(start).catch(() => {});
+    return () => {
+      window.removeEventListener("fb-ready", onReady);
+      window.removeEventListener("fb-error", onErr);
+      if (unsub) unsub();
+    };
+  }, []);
+
+  const mutate = useCallback((updater) => {
+    setData((prev) => {
+      const next = updater(prev);
+      window.fb.save(next).catch(() => setError("تعذر حفظ البيانات، حاول مرة أخرى."));
+      return next;
+    });
+  }, []);
+
+  return { data, loading, error, mutate };
+}
+
+/* ---------------- حساب النقاط ---------------- */
+function shiftHasEmployee(shift, empId) {
+  return shift.customerZone.includes(empId) || shift.otherZone.includes(empId);
+}
+function computeEmployeeStats(data, employeeId, monthStr) {
+  const shiftsAll = data.shifts.filter((s) => shiftHasEmployee(s, employeeId));
+  const shiftsInMonth = shiftsAll.filter((s) => monthOf(s.date) === monthStr);
+  const numShiftsInMonth = shiftsInMonth.length;
+
+  let posSum = 0, negDeduct = 0;
+  const zoneShiftsInMonth = shiftsInMonth.filter((s) => s.customerZone.includes(employeeId));
+  zoneShiftsInMonth.forEach((s) => {
+    const N = Math.max(1, s.customerZone.length);
+    data.ratings.filter((r) => r.shiftId === s.id).forEach((r) => {
+      if (r.type === "positive") posSum += POS_WEIGHT / N; else negDeduct += NEG_WEIGHT / N;
+    });
+  });
+
+  let complaintDeduct = 0;
+  const complaintsThisMonth = data.complaints.filter((c) => c.employeeId === employeeId && monthOf(c.date) === monthStr);
+  complaintsThisMonth.forEach(() => { complaintDeduct += numShiftsInMonth > 0 ? 1 / numShiftsInMonth : CAPS.complaints; });
+
+  let safetyDeduct = 0;
+  const safetyThisMonth = [];
+  shiftsInMonth.forEach((s) => {
+    data.safetyIncidents.filter((i) => i.shiftId === s.id).forEach((i) => { safetyDeduct += 1; safetyThisMonth.push(i); });
+  });
+
+  const positive = Math.min(CAPS.positive, posSum);
+  const negative = Math.max(0, CAPS.negative - negDeduct);
+  const complaintsBal = Math.max(0, CAPS.complaints - complaintDeduct);
+  const safety = Math.max(0, CAPS.safety - safetyDeduct);
+  const total = positive + negative + complaintsBal + safety;
+
+  return {
+    positive, negative, complaintsBal, safety, total,
+    numShiftsInMonth, shiftsInMonth, complaintsThisMonth, safetyThisMonth,
+    ratingsCount: {
+      positive: zoneShiftsInMonth.reduce((acc, s) => acc + data.ratings.filter(r => r.shiftId === s.id && r.type === "positive").length, 0),
+      negative: zoneShiftsInMonth.reduce((acc, s) => acc + data.ratings.filter(r => r.shiftId === s.id && r.type === "negative").length, 0),
+    },
+  };
+}
+function useLeaderboard(data, monthStr) {
+  return useMemo(() => {
+    if (!data) return [];
+    return data.employees.filter((e) => e.active !== false)
+      .map((e) => ({ employee: e, stats: computeEmployeeStats(data, e.id, monthStr) }))
+      .sort((a, b) => b.stats.total - a.stats.total);
+  }, [data, monthStr]);
+}
+
+/* ---------------- عناصر عامة ---------------- */
+function GlassCard({ children, className = "", style = {} }) {
+  return <div className={`glass-card ${className}`} style={style}>{children}</div>;
+}
+function Btn({ children, onClick, variant = "primary", className = "", disabled }) {
+  const styles = {
+    primary: { background: `linear-gradient(135deg, ${COLORS.brand}, ${COLORS.brandDark})`, color: "white" },
+    ghost: { background: "rgba(255,255,255,0.5)", color: COLORS.ink, border: `1px solid rgba(51,65,92,0.15)` },
+    danger: { background: "rgba(232,141,157,0.18)", color: "#B85468", border: "1px solid rgba(232,141,157,0.4)" },
+    success: { background: "rgba(95,182,160,0.18)", color: "#2F7D67", border: "1px solid rgba(95,182,160,0.4)" },
+  };
+  return (
+    <button onClick={onClick} disabled={disabled} className={`btn-base ${className}`}
+      style={{ ...styles[variant], opacity: disabled ? 0.5 : 1, cursor: disabled ? "not-allowed" : "pointer" }}>
+      {children}
+    </button>
+  );
+}
+function PointsRing({ stats, size = 116 }) {
+  const cats = [
+    { cap: CAPS.positive, val: stats.positive, color: COLORS.gold },
+    { cap: CAPS.negative, val: stats.negative, color: COLORS.coral },
+    { cap: CAPS.complaints, val: stats.complaintsBal, color: COLORS.violet },
+    { cap: CAPS.safety, val: stats.safety, color: COLORS.teal },
+  ];
+  let cur = 0; const stops = [];
+  cats.forEach((c) => {
+    const slice = (c.cap / TOTAL_MAX) * 360;
+    const filled = Math.max(0, Math.min(1, c.val / c.cap)) * slice;
+    stops.push(`${c.color} ${cur}deg`, `${c.color} ${cur + filled}deg`);
+    stops.push(`${COLORS.track} ${cur + filled}deg`, `${COLORS.track} ${cur + slice}deg`);
+    cur += slice;
+  });
+  const bg = `conic-gradient(from -90deg, ${stops.join(", ")})`;
+  const inner = size * 0.72;
+  return (
+    <div style={{ position: "relative", width: size, height: size }}>
+      <div style={{ width: size, height: size, borderRadius: "50%", background: bg }} />
+      <div style={{ position: "absolute", inset: 0, margin: "auto", width: inner, height: inner, borderRadius: "50%",
+        background: COLORS.glassStrong, backdropFilter: "blur(6px)", display: "flex", flexDirection: "column",
+        alignItems: "center", justifyContent: "center", boxShadow: "inset 0 1px 3px rgba(51,65,92,0.12)" }}>
+        <span style={{ fontFamily: "Cairo", fontWeight: 800, fontSize: inner * 0.26, color: COLORS.ink, lineHeight: 1 }}>{fmtNum(stats.total)}</span>
+        <span style={{ fontFamily: "Tajawal", fontSize: inner * 0.12, color: COLORS.inkSoft, marginTop: 2 }}>من {TOTAL_MAX}</span>
+      </div>
+    </div>
+  );
+}
+function LegendDot({ color, label, value, cap }) {
+  return (
+    <div style={{ display: "flex", alignItems: "center", gap: 8, fontFamily: "Tajawal", fontSize: 13.5, color: COLORS.inkSoft }}>
+      <span style={{ width: 9, height: 9, borderRadius: "50%", background: color, flexShrink: 0 }} />
+      <span style={{ flex: 1 }}>{label}</span>
+      <span style={{ fontWeight: 700, color: COLORS.ink }}>{fmtNum(value)}/{cap}</span>
+    </div>
+  );
+}
+function Badge({ children, color }) {
+  return <span style={{ fontFamily: "Tajawal", fontSize: 12, fontWeight: 600, padding: "3px 10px", borderRadius: 999, background: `${color}22`, color }}>{children}</span>;
+}
+function EmptyState({ icon: IconComp, title, hint }) {
+  return (
+    <div style={{ textAlign: "center", padding: "40px 20px", color: COLORS.inkSoft }}>
+      <IconComp size={30} style={{ margin: "0 auto 10px", opacity: 0.5 }} />
+      <div style={{ fontFamily: "Cairo", fontWeight: 700, color: COLORS.ink }}>{title}</div>
+      {hint && <div style={{ fontFamily: "Tajawal", fontSize: 13, marginTop: 4 }}>{hint}</div>}
+    </div>
+  );
+}
+
+/* ---------------- اللوحة العامة ---------------- */
+function PublicDashboard({ data }) {
+  const [month, setMonth] = useState(thisMonth());
+  const [selectedEmp, setSelectedEmp] = useState(null);
+  const board = useLeaderboard(data, month);
+  const totalRatings = useMemo(() => {
+    const inMonth = data.shifts.filter((s) => monthOf(s.date) === month).map((s) => s.id);
+    const rs = data.ratings.filter((r) => inMonth.includes(r.shiftId));
+    return { positive: rs.filter((r) => r.type === "positive").length, negative: rs.filter((r) => r.type === "negative").length, shifts: inMonth.length };
+  }, [data, month]);
+  const recentShifts = useMemo(() => [...data.shifts].sort((a, b) => (b.date + b.type).localeCompare(a.date + a.type)).slice(0, 8), [data.shifts]);
+  const branchName = (id) => data.branches.find((b) => b.id === id)?.name || "—";
+  const empName = (id) => data.employees.find((e) => e.id === id)?.name || "—";
+
+  return (
+    <div>
+      <div style={{ display: "flex", flexWrap: "wrap", gap: 14, marginBottom: 22 }}>
+        <StatTile icon={Star} color={COLORS.gold} label="تقييمات إيجابية هذا الشهر" value={totalRatings.positive} />
+        <StatTile icon={ThumbsDown} color={COLORS.coral} label="تقييمات سلبية هذا الشهر" value={totalRatings.negative} />
+        <StatTile icon={Users} color={COLORS.brand} label="عدد الموظفات" value={data.employees.length} />
+        <StatTile icon={ClipboardList} color={COLORS.teal} label="شفتات هذا الشهر" value={totalRatings.shifts} />
+      </div>
+      <div style={{ display: "grid", gridTemplateColumns: "1.3fr 1fr", gap: 18 }} className="responsive-grid">
+        <GlassCard>
+          <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 14, flexWrap: "wrap", gap: 10 }}>
+            <h2 style={{ fontFamily: "Cairo", fontWeight: 800, fontSize: 19, color: COLORS.ink, display: "flex", alignItems: "center", gap: 8 }}>
+              <Trophy size={19} color={COLORS.gold} /> ترتيب الموظفات
+            </h2>
+            <input type="month" value={month} onChange={(e) => setMonth(e.target.value)} className="input-field" style={{ width: 150 }} />
+          </div>
+          {board.length === 0 ? <EmptyState icon={Users} title="لا توجد بيانات بعد" hint="سيظهر الترتيب فور تسجيل الشفتات والتقييمات" /> : (
+            <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+              {board.map((row, i) => (
+                <button key={row.employee.id} onClick={() => setSelectedEmp(row.employee.id)} className="rank-row"
+                  style={{ borderRight: i < 3 ? `3px solid ${[COLORS.gold, "#B9C2D0", "#C99A6C"][i]}` : "3px solid transparent" }}>
+                  <span style={{ fontFamily: "Cairo", fontWeight: 800, color: COLORS.inkSoft, width: 26, textAlign: "center" }}>{i + 1}</span>
+                  <div style={{ flex: 1, textAlign: "right" }}>
+                    <div style={{ fontFamily: "Tajawal", fontWeight: 700, color: COLORS.ink, fontSize: 14.5 }}>{row.employee.name}</div>
+                    <div style={{ fontFamily: "Tajawal", fontSize: 12, color: COLORS.inkSoft }}>{branchName(row.employee.branchId)}</div>
+                  </div>
+                  <span style={{ fontFamily: "Cairo", fontWeight: 800, color: COLORS.brandDark, fontSize: 17 }}>{fmtNum(row.stats.total)}</span>
+                  <ChevronLeft size={16} color={COLORS.inkSoft} />
+                </button>
+              ))}
+            </div>
+          )}
+        </GlassCard>
+        <GlassCard>
+          <h2 style={{ fontFamily: "Cairo", fontWeight: 800, fontSize: 19, color: COLORS.ink, display: "flex", alignItems: "center", gap: 8, marginBottom: 14 }}>
+            <Clock size={19} color={COLORS.brand} /> سجل الشفتات الأخيرة
+          </h2>
+          {recentShifts.length === 0 ? <EmptyState icon={Clock} title="لا يوجد سجل شفتات" /> : (
+            <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+              {recentShifts.map((s) => (
+                <div key={s.id} className="shift-log-row">
+                  <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+                    <span style={{ fontFamily: "Tajawal", fontWeight: 700, fontSize: 13.5, color: COLORS.ink }}>{branchName(s.branchId)}</span>
+                    <Badge color={s.type === "evening" ? COLORS.violet : COLORS.teal}>{s.type === "evening" ? "مسائي" : "صباحي"}</Badge>
+                  </div>
+                  <div style={{ fontFamily: "Tajawal", fontSize: 12, color: COLORS.inkSoft, marginTop: 4 }}>{s.date}</div>
+                  <div style={{ fontFamily: "Tajawal", fontSize: 12, color: COLORS.inkSoft, marginTop: 4 }}>منطقة العملاء: {s.customerZone.map(empName).join("، ") || "—"}</div>
+                </div>
+              ))}
+            </div>
+          )}
+        </GlassCard>
+      </div>
+      {selectedEmp && <EmployeeStatsModal data={data} employeeId={selectedEmp} month={month} onClose={() => setSelectedEmp(null)} />}
+    </div>
+  );
+}
+function StatTile({ icon: IconComp, color, label, value }) {
+  return (
+    <GlassCard className="stat-tile">
+      <div style={{ width: 40, height: 40, borderRadius: 12, background: `${color}20`, display: "flex", alignItems: "center", justifyContent: "center" }}>
+        <IconComp size={19} color={color} />
+      </div>
+      <div>
+        <div style={{ fontFamily: "Cairo", fontWeight: 800, fontSize: 22, color: COLORS.ink }}>{value}</div>
+        <div style={{ fontFamily: "Tajawal", fontSize: 12.5, color: COLORS.inkSoft }}>{label}</div>
+      </div>
+    </GlassCard>
+  );
+}
+function EmployeeStatsModal({ data, employeeId, month, onClose }) {
+  const emp = data.employees.find((e) => e.id === employeeId);
+  const stats = computeEmployeeStats(data, employeeId, month);
+  if (!emp) return null;
+  return (
+    <div className="modal-overlay" onClick={onClose}>
+      <div className="modal-panel" onClick={(e) => e.stopPropagation()}>
+        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start" }}>
+          <div>
+            <h3 style={{ fontFamily: "Cairo", fontWeight: 800, fontSize: 20, color: COLORS.ink }}>{emp.name}</h3>
+            <div style={{ fontFamily: "Tajawal", fontSize: 13, color: COLORS.inkSoft }}>{data.branches.find(b => b.id === emp.branchId)?.name}</div>
+          </div>
+          <button onClick={onClose} className="icon-btn"><X size={18} /></button>
+        </div>
+        <div style={{ display: "flex", gap: 20, alignItems: "center", marginTop: 18, flexWrap: "wrap" }}>
+          <PointsRing stats={stats} />
+          <div style={{ flex: 1, minWidth: 200, display: "flex", flexDirection: "column", gap: 9 }}>
+            <LegendDot color={COLORS.gold} label="رصيد التقييمات الإيجابية" value={stats.positive} cap={CAPS.positive} />
+            <LegendDot color={COLORS.coral} label="رصيد التقييمات السلبية" value={stats.negative} cap={CAPS.negative} />
+            <LegendDot color={COLORS.violet} label="رصيد الشكاوى" value={stats.complaintsBal} cap={CAPS.complaints} />
+            <LegendDot color={COLORS.teal} label="رصيد السلامة" value={stats.safety} cap={CAPS.safety} />
+          </div>
+        </div>
+        <div style={{ display: "flex", gap: 10, marginTop: 18, flexWrap: "wrap" }}>
+          <MiniStat label="تقييمات إيجابية" value={stats.ratingsCount.positive} />
+          <MiniStat label="تقييمات سلبية" value={stats.ratingsCount.negative} />
+          <MiniStat label="شكاوى" value={stats.complaintsThisMonth.length} />
+          <MiniStat label="حوادث سلامة" value={stats.safetyThisMonth.length} />
+          <MiniStat label="عدد الشفتات" value={stats.numShiftsInMonth} />
+        </div>
+      </div>
+    </div>
+  );
+}
+function MiniStat({ label, value }) {
+  return (
+    <div style={{ background: "rgba(255,255,255,0.55)", borderRadius: 12, padding: "8px 14px", textAlign: "center", minWidth: 90 }}>
+      <div style={{ fontFamily: "Cairo", fontWeight: 800, fontSize: 16, color: COLORS.ink }}>{value}</div>
+      <div style={{ fontFamily: "Tajawal", fontSize: 11.5, color: COLORS.inkSoft }}>{label}</div>
+    </div>
+  );
+}
+
+/* ---------------- تسجيل الدخول ---------------- */
+function LoginScreen({ data, onLogin, onBack }) {
+  const [role, setRole] = useState(null);
+  const [pw, setPw] = useState("");
+  const [selectedId, setSelectedId] = useState("");
+  const [err, setErr] = useState("");
+  const submit = () => {
+    setErr("");
+    if (role === "admin") {
+      if (pw === data.admin.password) onLogin({ role: "admin", name: "مسؤول الصيانة" }); else setErr("كلمة المرور غير صحيحة");
+    } else if (role === "manager") {
+      const m = data.managers.find((x) => x.id === selectedId);
+      if (m && m.password === pw) onLogin({ role: "manager", id: m.id, name: m.name, branchId: m.branchId }); else setErr("بيانات الدخول غير صحيحة");
+    } else if (role === "employee") {
+      const e = data.employees.find((x) => x.id === selectedId);
+      if (e && e.password === pw) onLogin({ role: "employee", id: e.id, name: e.name, branchId: e.branchId }); else setErr("بيانات الدخول غير صحيحة");
+    }
+  };
+  if (!role) {
+    return (
+      <div style={{ maxWidth: 440, margin: "40px auto" }}>
+        <GlassCard>
+          <h2 style={{ fontFamily: "Cairo", fontWeight: 800, fontSize: 20, color: COLORS.ink, marginBottom: 18, textAlign: "center" }}>تسجيل الدخول</h2>
+          <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+            <RoleBtn icon={Building2} label="مديرة الفرع" onClick={() => setRole("manager")} />
+            <RoleBtn icon={UserCog} label="موظفة" onClick={() => setRole("employee")} />
+          </div>
+          <div style={{ textAlign: "center", marginTop: 18 }}>
+            <button onClick={() => setRole("admin")} style={{ fontFamily: "Tajawal", fontSize: 12.5, color: COLORS.inkSoft, textDecoration: "underline", background: "none", border: "none", cursor: "pointer" }}>دخول مسؤول الصيانة</button>
+          </div>
+          <div style={{ textAlign: "center", marginTop: 14 }}>
+            <button onClick={onBack} style={{ fontFamily: "Tajawal", fontSize: 13, color: COLORS.brandDark, background: "none", border: "none", cursor: "pointer" }}>العودة للوحة العامة</button>
+          </div>
+        </GlassCard>
+      </div>
+    );
+  }
+  const list = role === "manager" ? data.managers : role === "employee" ? data.employees : [];
+  return (
+    <div style={{ maxWidth: 440, margin: "40px auto" }}>
+      <GlassCard>
+        <button onClick={() => { setRole(null); setErr(""); setPw(""); setSelectedId(""); }} style={{ background: "none", border: "none", color: COLORS.inkSoft, cursor: "pointer", display: "flex", alignItems: "center", gap: 4, fontFamily: "Tajawal", fontSize: 13, marginBottom: 10 }}>
+          <ArrowRight size={15} /> رجوع
+        </button>
+        <h2 style={{ fontFamily: "Cairo", fontWeight: 800, fontSize: 19, color: COLORS.ink, marginBottom: 16 }}>
+          {role === "admin" ? "مسؤول الصيانة" : role === "manager" ? "دخول مديرة الفرع" : "دخول موظفة"}
+        </h2>
+        {role !== "admin" && (
+          <select className="input-field" value={selectedId} onChange={(e) => setSelectedId(e.target.value)} style={{ marginBottom: 10, width: "100%" }}>
+            <option value="">اختر الاسم</option>
+            {list.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
+          </select>
+        )}
+        <input type="password" placeholder="كلمة المرور" value={pw} onChange={(e) => setPw(e.target.value)} className="input-field" style={{ width: "100%", marginBottom: 12 }} onKeyDown={(e) => e.key === "Enter" && submit()} />
+        {err && <div style={{ color: "#B85468", fontFamily: "Tajawal", fontSize: 12.5, marginBottom: 10 }}>{err}</div>}
+        <Btn onClick={submit} className="full-w"><LogIn size={16} /> دخول</Btn>
+      </GlassCard>
+    </div>
+  );
+}
+function RoleBtn({ icon: IconComp, label, onClick }) {
+  return (
+    <button onClick={onClick} className="role-btn">
+      <IconComp size={19} color={COLORS.brandDark} />
+      <span>{label}</span>
+      <ChevronLeft size={16} style={{ marginRight: "auto" }} color={COLORS.inkSoft} />
+    </button>
+  );
+}
+
+/* ---------------- تبويبات مشتركة ---------------- */
+function Tabs({ tabs, active, onChange }) {
+  return (
+    <div className="tabs-row">
+      {tabs.map((t) => (
+        <button key={t.key} onClick={() => onChange(t.key)} className={`tab-btn ${active === t.key ? "tab-active" : ""}`}>
+          {t.icon && <t.icon size={15} />} {t.label}
+        </button>
+      ))}
+    </div>
+  );
+}
+function isWithinShiftAssignWindow() { const n = new Date(); const h = n.getHours() + n.getMinutes() / 60; return h >= 18 && h < 19; }
+function isWithinLateRatingWindow() { const n = new Date(); const h = n.getHours() + n.getMinutes() / 60; return h < 7; }
+
+/* ---------------- لوحة مسؤول الصيانة ---------------- */
+function AdminPanel({ data, mutate, onLogout }) {
+  const [tab, setTab] = useState("overview");
+  const month = thisMonth();
+  const board = useLeaderboard(data, month);
+  const addBranch = (name) => mutate((d) => ({ ...d, branches: [...d.branches, { id: uid(), name }] }));
+  const addManager = (name, branchId, password) => mutate((d) => ({ ...d, managers: [...d.managers, { id: uid(), name, branchId, password }] }));
+  const addEmployee = (name, branchId, password) => mutate((d) => ({ ...d, employees: [...d.employees, { id: uid(), name, branchId, password, active: true }] }));
+  const toggleEmployeeActive = (id) => mutate((d) => ({ ...d, employees: d.employees.map(e => e.id === id ? { ...e, active: !(e.active !== false) } : e) }));
+  const resolveObjection = (id, status, note) => mutate((d) => ({
+    ...d, objections: d.objections.map((o) => o.id === id ? { ...o, status, managerNote: note } : o),
+    shifts: status === "approved" ? d.shifts.map((s) => {
+      const obj = d.objections.find((o) => o.id === id);
+      if (!obj || s.id !== obj.shiftId) return s;
+      return { ...s, customerZone: s.customerZone.filter(x => x !== obj.employeeId), otherZone: s.otherZone.filter(x => x !== obj.employeeId) };
+    }) : d.shifts,
+  }));
+  const resolveSabotage = (id, status, note) => mutate((d) => ({ ...d, sabotageReports: d.sabotageReports.map((r) => r.id === id ? { ...r, status, managerNote: note } : r) }));
+  const changeAdminPw = (pw) => mutate((d) => ({ ...d, admin: { ...d.admin, password: pw } }));
+  return (
+    <div>
+      <PanelHeader title="لوحة مسؤول الصيانة" subtitle="صلاحية كاملة على النظام" onLogout={onLogout} icon={ShieldCheck} />
+      <Tabs active={tab} onChange={setTab} tabs={[
+        { key: "overview", label: "نظرة عامة", icon: Trophy },
+        { key: "branches", label: "الفروع", icon: Building2 },
+        { key: "employees", label: "الموظفات", icon: Users },
+        { key: "managers", label: "المديرات", icon: UserCog },
+        { key: "shifts", label: "الشفتات والتقييمات", icon: ClipboardList },
+        { key: "reports", label: "الاعتراضات والبلاغات", icon: ShieldAlert },
+        { key: "settings", label: "الإعدادات", icon: LogIn },
+      ]} />
+      {tab === "overview" && <OverviewTab data={data} board={board} />}
+      {tab === "branches" && <BranchesTab data={data} addBranch={addBranch} />}
+      {tab === "employees" && <EmployeesTab data={data} addEmployee={addEmployee} toggleEmployeeActive={toggleEmployeeActive} canManageAll />}
+      {tab === "managers" && <ManagersTab data={data} addManager={addManager} />}
+      {tab === "shifts" && <ShiftsAdminTab data={data} mutate={mutate} allBranches />}
+      {tab === "reports" && <ReportsTab data={data} resolveObjection={resolveObjection} resolveSabotage={resolveSabotage} />}
+      {tab === "settings" && <SettingsTab data={data} changeAdminPw={changeAdminPw} />}
+    </div>
+  );
+}
+function PanelHeader({ title, subtitle, onLogout, icon: IconComp }) {
+  return (
+    <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 18, flexWrap: "wrap", gap: 10 }}>
+      <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+        <div style={{ width: 42, height: 42, borderRadius: 12, background: `${COLORS.brand}20`, display: "flex", alignItems: "center", justifyContent: "center" }}>
+          <IconComp size={20} color={COLORS.brandDark} />
+        </div>
+        <div>
+          <h2 style={{ fontFamily: "Cairo", fontWeight: 800, fontSize: 19, color: COLORS.ink }}>{title}</h2>
+          <div style={{ fontFamily: "Tajawal", fontSize: 12.5, color: COLORS.inkSoft }}>{subtitle}</div>
+        </div>
+      </div>
+      <Btn variant="ghost" onClick={onLogout}><LogOut size={15} /> تسجيل الخروج</Btn>
+    </div>
+  );
+}
+function OverviewTab({ data, board }) {
+  return (
+    <GlassCard>
+      <h3 style={{ fontFamily: "Cairo", fontWeight: 800, color: COLORS.ink, marginBottom: 14 }}>ترتيب الموظفات هذا الشهر</h3>
+      {board.length === 0 ? <EmptyState icon={Users} title="لا توجد بيانات بعد" /> : (
+        <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+          {board.map((row, i) => (
+            <div key={row.employee.id} className="rank-row" style={{ cursor: "default" }}>
+              <span style={{ fontFamily: "Cairo", fontWeight: 800, color: COLORS.inkSoft, width: 26, textAlign: "center" }}>{i + 1}</span>
+              <div style={{ flex: 1 }}><div style={{ fontFamily: "Tajawal", fontWeight: 700, color: COLORS.ink, fontSize: 14 }}>{row.employee.name}</div></div>
+              <span style={{ fontFamily: "Cairo", fontWeight: 800, color: COLORS.brandDark }}>{fmtNum(row.stats.total)}</span>
+            </div>
+          ))}
+        </div>
+      )}
+    </GlassCard>
+  );
+}
+function BranchesTab({ data, addBranch }) {
+  const [name, setName] = useState("");
+  return (
+    <GlassCard>
+      <h3 style={{ fontFamily: "Cairo", fontWeight: 800, color: COLORS.ink, marginBottom: 14 }}>الفروع</h3>
+      <div style={{ display: "flex", gap: 8, marginBottom: 16, flexWrap: "wrap" }}>
+        <input className="input-field" placeholder="اسم الفرع الجديد" value={name} onChange={(e) => setName(e.target.value)} style={{ flex: 1, minWidth: 180 }} />
+        <Btn onClick={() => { if (name.trim()) { addBranch(name.trim()); setName(""); } }}><Plus size={15} /> إضافة</Btn>
+      </div>
+      <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+        {data.branches.map((b) => (
+          <div key={b.id} className="list-row"><Building2 size={16} color={COLORS.brandDark} /><span style={{ fontFamily: "Tajawal", fontWeight: 600, color: COLORS.ink }}>{b.name}</span></div>
+        ))}
+      </div>
+    </GlassCard>
+  );
+}
+function EmployeesTab({ data, addEmployee, toggleEmployeeActive, canManageAll, restrictBranchId }) {
+  const [name, setName] = useState("");
+  const [branchId, setBranchId] = useState(restrictBranchId || data.branches[0]?.id || "");
+  const [pw, setPw] = useState("1234");
+  const list = restrictBranchId ? data.employees.filter((e) => e.branchId === restrictBranchId) : data.employees;
+  return (
+    <GlassCard>
+      <h3 style={{ fontFamily: "Cairo", fontWeight: 800, color: COLORS.ink, marginBottom: 14 }}>الموظفات</h3>
+      {canManageAll && (
+        <div style={{ display: "flex", gap: 8, marginBottom: 16, flexWrap: "wrap" }}>
+          <input className="input-field" placeholder="اسم الموظفة" value={name} onChange={(e) => setName(e.target.value)} style={{ flex: 1, minWidth: 140 }} />
+          <select className="input-field" value={branchId} onChange={(e) => setBranchId(e.target.value)}>
+            {data.branches.map((b) => <option key={b.id} value={b.id}>{b.name}</option>)}
+          </select>
+          <input className="input-field" placeholder="كلمة المرور" value={pw} onChange={(e) => setPw(e.target.value)} style={{ width: 120 }} />
+          <Btn onClick={() => { if (name.trim() && branchId) { addEmployee(name.trim(), branchId, pw || "1234"); setName(""); } }}><Plus size={15} /> إضافة</Btn>
+        </div>
+      )}
+      <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+        {list.length === 0 && <EmptyState icon={Users} title="لا يوجد موظفات مسجلات" />}
+        {list.map((e) => (
+          <div key={e.id} className="list-row">
+            <span style={{ fontFamily: "Tajawal", fontWeight: 700, color: COLORS.ink, flex: 1 }}>{e.name}</span>
+            <span style={{ fontFamily: "Tajawal", fontSize: 12, color: COLORS.inkSoft }}>{data.branches.find(b => b.id === e.branchId)?.name}</span>
+            {canManageAll && <Badge color={e.active !== false ? COLORS.teal : COLORS.coral}>{e.active !== false ? "نشطة" : "موقوفة"}</Badge>}
+            {canManageAll && <button onClick={() => toggleEmployeeActive(e.id)} className="icon-btn" title="تفعيل/إيقاف">{e.active !== false ? <X size={14} /> : <Check size={14} />}</button>}
+          </div>
+        ))}
+      </div>
+    </GlassCard>
+  );
+}
+function ManagersTab({ data, addManager }) {
+  const [name, setName] = useState("");
+  const [branchId, setBranchId] = useState(data.branches[0]?.id || "");
+  const [pw, setPw] = useState("1234");
+  return (
+    <GlassCard>
+      <h3 style={{ fontFamily: "Cairo", fontWeight: 800, color: COLORS.ink, marginBottom: 14 }}>مديرات الفروع</h3>
+      <div style={{ display: "flex", gap: 8, marginBottom: 16, flexWrap: "wrap" }}>
+        <input className="input-field" placeholder="اسم المديرة" value={name} onChange={(e) => setName(e.target.value)} style={{ flex: 1, minWidth: 140 }} />
+        <select className="input-field" value={branchId} onChange={(e) => setBranchId(e.target.value)}>
+          {data.branches.map((b) => <option key={b.id} value={b.id}>{b.name}</option>)}
+        </select>
+        <input className="input-field" placeholder="كلمة المرور" value={pw} onChange={(e) => setPw(e.target.value)} style={{ width: 120 }} />
+        <Btn onClick={() => { if (name.trim() && branchId) { addManager(name.trim(), branchId, pw || "1234"); setName(""); } }}><Plus size={15} /> إضافة</Btn>
+      </div>
+      <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+        {data.managers.length === 0 && <EmptyState icon={UserCog} title="لا يوجد مديرات مسجلات" />}
+        {data.managers.map((m) => (
+          <div key={m.id} className="list-row">
+            <span style={{ fontFamily: "Tajawal", fontWeight: 700, color: COLORS.ink, flex: 1 }}>{m.name}</span>
+            <span style={{ fontFamily: "Tajawal", fontSize: 12, color: COLORS.inkSoft }}>{data.branches.find(b => b.id === m.branchId)?.name}</span>
+          </div>
+        ))}
+      </div>
+    </GlassCard>
+  );
+}
+function ShiftsAdminTab({ data, mutate, restrictBranchId }) {
+  const [selectedShift, setSelectedShift] = useState(null);
+  const addRating = (shiftId, type) => mutate((d) => ({ ...d, ratings: [...d.ratings, { id: uid(), shiftId, type, ts: Date.now() }] }));
+  const removeLastRating = (shiftId, type) => mutate((d) => {
+    const idx = [...d.ratings].reverse().findIndex(r => r.shiftId === shiftId && r.type === type);
+    if (idx === -1) return d;
+    const realIdx = d.ratings.length - 1 - idx;
+    return { ...d, ratings: d.ratings.filter((_, i) => i !== realIdx) };
+  });
+  const addComplaint = (shiftId, employeeId) => mutate((d) => {
+    const s = d.shifts.find(x => x.id === shiftId);
+    return { ...d, complaints: [...d.complaints, { id: uid(), shiftId, employeeId, date: s.date }] };
+  });
+  const addSafety = (shiftId, description) => mutate((d) => {
+    const s = d.shifts.find(x => x.id === shiftId);
+    return { ...d, safetyIncidents: [...d.safetyIncidents, { id: uid(), shiftId, date: s.date, description }] };
+  });
+  const shifts = [...data.shifts].filter((s) => !restrictBranchId || s.branchId === restrictBranchId).sort((a, b) => (b.date + b.type).localeCompare(a.date + a.type));
+  return (
+    <GlassCard>
+      <h3 style={{ fontFamily: "Cairo", fontWeight: 800, color: COLORS.ink, marginBottom: 6 }}>الشفتات والتقييمات</h3>
+      <p style={{ fontFamily: "Tajawal", fontSize: 12.5, color: COLORS.inkSoft, marginBottom: 14 }}>
+        يمكن تسجيل تقييمات الشفت المسائي حتى الساعة 7:00 صباحاً في اليوم التالي.
+        {isWithinLateRatingWindow() && <span style={{ color: COLORS.brandDark, fontWeight: 700 }}> — نافذة التسجيل المتأخر مفتوحة الآن.</span>}
+      </p>
+      {shifts.length === 0 ? <EmptyState icon={ClipboardList} title="لا توجد شفتات مسجلة بعد" /> : (
+        <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+          {shifts.map((s) => (
+            <div key={s.id}>
+              <button onClick={() => setSelectedShift(selectedShift === s.id ? null : s.id)} className="list-row" style={{ width: "100%", textAlign: "right", cursor: "pointer" }}>
+                <Badge color={s.type === "evening" ? COLORS.violet : COLORS.teal}>{s.type === "evening" ? "مسائي" : "صباحي"}</Badge>
+                <span style={{ fontFamily: "Tajawal", fontWeight: 700, color: COLORS.ink, flex: 1 }}>{s.date} — {data.branches.find(b => b.id === s.branchId)?.name}</span>
+                <span style={{ fontFamily: "Tajawal", fontSize: 12, color: COLORS.inkSoft }}>منطقة العملاء: {s.customerZone.length} | مناطق أخرى: {s.otherZone.length}</span>
+                <ChevronLeft size={15} color={COLORS.inkSoft} />
+              </button>
+              {selectedShift === s.id && (
+                <div className="shift-expand">
+                  <div style={{ display: "flex", gap: 20, flexWrap: "wrap" }}>
+                    <div><div className="mini-label">منطقة تجربة العميل</div><div style={{ fontFamily: "Tajawal", fontSize: 13, color: COLORS.ink }}>{s.customerZone.map(id => data.employees.find(e => e.id === id)?.name).join("، ") || "—"}</div></div>
+                    <div><div className="mini-label">مناطق أخرى</div><div style={{ fontFamily: "Tajawal", fontSize: 13, color: COLORS.ink }}>{s.otherZone.map(id => data.employees.find(e => e.id === id)?.name).join("، ") || "—"}</div></div>
+                  </div>
+                  <div style={{ display: "flex", gap: 8, marginTop: 14, flexWrap: "wrap" }}>
+                    <Btn variant="success" onClick={() => addRating(s.id, "positive")}><Star size={14} /> تقييم إيجابي</Btn>
+                    <Btn variant="danger" onClick={() => addRating(s.id, "negative")}><ThumbsDown size={14} /> تقييم سلبي</Btn>
+                    <Btn variant="ghost" onClick={() => removeLastRating(s.id, "positive")}>تراجع عن آخر إيجابي</Btn>
+                    <Btn variant="ghost" onClick={() => removeLastRating(s.id, "negative")}>تراجع عن آخر سلبي</Btn>
+                  </div>
+                  <div style={{ fontFamily: "Tajawal", fontSize: 12, color: COLORS.inkSoft, marginTop: 8 }}>
+                    إيجابي مسجل: {data.ratings.filter(r => r.shiftId === s.id && r.type === "positive").length} | سلبي مسجل: {data.ratings.filter(r => r.shiftId === s.id && r.type === "negative").length}
+                  </div>
+                  <ComplaintAdder employees={[...s.customerZone, ...s.otherZone].map(id => data.employees.find(e => e.id === id)).filter(Boolean)} onAdd={(empId) => addComplaint(s.id, empId)} />
+                  <SafetyAdder onAdd={(desc) => addSafety(s.id, desc)} />
+                </div>
+              )}
+            </div>
+          ))}
+        </div>
+      )}
+    </GlassCard>
+  );
+}
+function ComplaintAdder({ employees, onAdd }) {
+  const [empId, setEmpId] = useState("");
+  return (
+    <div style={{ marginTop: 14, paddingTop: 12, borderTop: "1px solid rgba(51,65,92,0.08)" }}>
+      <div className="mini-label" style={{ marginBottom: 6 }}>تسجيل شكوى على موظفة</div>
+      <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+        <select className="input-field" value={empId} onChange={(e) => setEmpId(e.target.value)}>
+          <option value="">اختر الموظفة</option>
+          {employees.map((e) => <option key={e.id} value={e.id}>{e.name}</option>)}
+        </select>
+        <Btn variant="danger" onClick={() => { if (empId) { onAdd(empId); setEmpId(""); } }}><MessageSquareWarning size={14} /> تسجيل شكوى</Btn>
+      </div>
+    </div>
+  );
+}
+function SafetyAdder({ onAdd }) {
+  const [desc, setDesc] = useState("");
+  return (
+    <div style={{ marginTop: 14, paddingTop: 12, borderTop: "1px solid rgba(51,65,92,0.08)" }}>
+      <div className="mini-label" style={{ marginBottom: 6 }}>تسجيل حادثة سلامة (تخصم من كل الحاضرات في الشفت)</div>
+      <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+        <input className="input-field" placeholder="وصف مختصر (اختياري)" value={desc} onChange={(e) => setDesc(e.target.value)} style={{ flex: 1, minWidth: 160 }} />
+        <Btn variant="danger" onClick={() => { onAdd(desc.trim()); setDesc(""); }}><ShieldAlert size={14} /> تسجيل حادثة</Btn>
+      </div>
+    </div>
+  );
+}
+function ReportsTab({ data, resolveObjection, resolveSabotage }) {
+  const empName = (id) => data.employees.find((e) => e.id === id)?.name || "—";
+  return (
+    <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
+      <GlassCard>
+        <h3 style={{ fontFamily: "Cairo", fontWeight: 800, color: COLORS.ink, marginBottom: 14 }}>اعتراضات تسجيل الشفت</h3>
+        {data.objections.length === 0 ? <EmptyState icon={AlertTriangle} title="لا توجد اعتراضات" /> : (
+          <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+            {[...data.objections].reverse().map((o) => (
+              <div key={o.id} className="report-card">
+                <div style={{ display: "flex", justifyContent: "space-between", flexWrap: "wrap", gap: 6 }}>
+                  <span style={{ fontFamily: "Tajawal", fontWeight: 700, color: COLORS.ink }}>{empName(o.employeeId)}</span>
+                  <Badge color={o.status === "pending" ? COLORS.gold : o.status === "approved" ? COLORS.teal : COLORS.coral}>{o.status === "pending" ? "قيد المراجعة" : o.status === "approved" ? "تمت الموافقة" : "مرفوض"}</Badge>
+                </div>
+                <div style={{ fontFamily: "Tajawal", fontSize: 13, color: COLORS.inkSoft, marginTop: 6 }}>{o.reason}</div>
+                {o.status === "pending" && (
+                  <div style={{ display: "flex", gap: 8, marginTop: 10 }}>
+                    <Btn variant="success" onClick={() => resolveObjection(o.id, "approved", "")}><Check size={14} /> موافقة</Btn>
+                    <Btn variant="danger" onClick={() => resolveObjection(o.id, "rejected", "")}><X size={14} /> رفض</Btn>
+                  </div>
+                )}
+              </div>
+            ))}
+          </div>
+        )}
+      </GlassCard>
+      <GlassCard>
+        <h3 style={{ fontFamily: "Cairo", fontWeight: 800, color: COLORS.ink, marginBottom: 14 }}>بلاغات محاولات التخريب</h3>
+        {data.sabotageReports.length === 0 ? <EmptyState icon={ShieldAlert} title="لا توجد بلاغات" /> : (
+          <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+            {[...data.sabotageReports].reverse().map((r) => (
+              <div key={r.id} className="report-card">
+                <div style={{ display: "flex", justifyContent: "space-between", flexWrap: "wrap", gap: 6 }}>
+                  <span style={{ fontFamily: "Tajawal", fontWeight: 700, color: COLORS.ink }}>{empName(r.reporterId)} ← بلاغ ضد {empName(r.accusedId)}</span>
+                  <Badge color={r.status === "pending" ? COLORS.gold : COLORS.teal}>{r.status === "pending" ? "قيد المراجعة" : "تمت المراجعة"}</Badge>
+                </div>
+                <div style={{ fontFamily: "Tajawal", fontSize: 13, color: COLORS.inkSoft, marginTop: 6 }}>{r.description}</div>
+                {r.status === "pending" && <div style={{ display: "flex", gap: 8, marginTop: 10 }}><Btn variant="success" onClick={() => resolveSabotage(r.id, "reviewed", "")}><Check size={14} /> تمت المراجعة</Btn></div>}
+              </div>
+            ))}
+          </div>
+        )}
+      </GlassCard>
+    </div>
+  );
+}
+function SettingsTab({ data, changeAdminPw }) {
+  const [pw, setPw] = useState("");
+  return (
+    <GlassCard>
+      <h3 style={{ fontFamily: "Cairo", fontWeight: 800, color: COLORS.ink, marginBottom: 14 }}>إعدادات الحساب</h3>
+      <div className="mini-label" style={{ marginBottom: 6 }}>تغيير كلمة مرور مسؤول الصيانة</div>
+      <div style={{ display: "flex", gap: 8 }}>
+        <input className="input-field" type="password" placeholder="كلمة مرور جديدة" value={pw} onChange={(e) => setPw(e.target.value)} style={{ flex: 1, maxWidth: 220 }} />
+        <Btn onClick={() => { if (pw.trim()) { changeAdminPw(pw.trim()); setPw(""); } }}>حفظ</Btn>
+      </div>
+    </GlassCard>
+  );
+}
+
+/* ---------------- لوحة مديرة الفرع ---------------- */
+function ManagerPanel({ data, user, mutate, onLogout }) {
+  const [tab, setTab] = useState("assign");
+  const month = thisMonth();
+  const myEmployees = data.employees.filter((e) => e.branchId === user.branchId);
+  const board = useLeaderboard({ ...data, employees: myEmployees }, month);
+  const resolveObjection = (id, status, note) => mutate((d) => ({
+    ...d, objections: d.objections.map((o) => o.id === id ? { ...o, status, managerNote: note } : o),
+    shifts: status === "approved" ? d.shifts.map((s) => {
+      const obj = d.objections.find((o) => o.id === id);
+      if (!obj || s.id !== obj.shiftId) return s;
+      return { ...s, customerZone: s.customerZone.filter(x => x !== obj.employeeId), otherZone: s.otherZone.filter(x => x !== obj.employeeId) };
+    }) : d.shifts,
+  }));
+  const resolveSabotage = (id, status, note) => mutate((d) => ({ ...d, sabotageReports: d.sabotageReports.map((r) => r.id === id ? { ...r, status, managerNote: note } : r) }));
+  return (
+    <div>
+      <PanelHeader title={`مرحباً، ${user.name}`} subtitle="لوحة مديرة الفرع" onLogout={onLogout} icon={Building2} />
+      <Tabs active={tab} onChange={setTab} tabs={[
+        { key: "assign", label: "تسجيل الشفت", icon: ClipboardList },
+        { key: "team", label: "الفريق والنقاط", icon: Users },
+        { key: "reports", label: "الاعتراضات والبلاغات", icon: ShieldAlert },
+      ]} />
+      {tab === "assign" && <ShiftAssignForm data={data} branchId={user.branchId} mutate={mutate} registeredBy={user.name} />}
+      {tab === "team" && (
+        <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
+          <EmployeesTab data={data} restrictBranchId={user.branchId} canManageAll={false} />
+          <GlassCard>
+            <h3 style={{ fontFamily: "Cairo", fontWeight: 800, color: COLORS.ink, marginBottom: 14 }}>ترتيب فريق الفرع</h3>
+            {board.length === 0 ? <EmptyState icon={Users} title="لا توجد بيانات بعد" /> : (
+              <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+                {board.map((row, i) => (
+                  <div key={row.employee.id} className="rank-row" style={{ cursor: "default" }}>
+                    <span style={{ fontFamily: "Cairo", fontWeight: 800, color: COLORS.inkSoft, width: 26, textAlign: "center" }}>{i + 1}</span>
+                    <div style={{ flex: 1 }}><div style={{ fontFamily: "Tajawal", fontWeight: 700, color: COLORS.ink, fontSize: 14 }}>{row.employee.name}</div></div>
+                    <span style={{ fontFamily: "Cairo", fontWeight: 800, color: COLORS.brandDark }}>{fmtNum(row.stats.total)}</span>
+                  </div>
+                ))}
+              </div>
+            )}
+          </GlassCard>
+          <ShiftsAdminTab data={data} mutate={mutate} restrictBranchId={user.branchId} />
+        </div>
+      )}
+      {tab === "reports" && (
+        <ReportsTab
+          data={{ ...data, objections: data.objections.filter(o => myEmployees.some(e => e.id === o.employeeId)), sabotageReports: data.sabotageReports.filter(r => myEmployees.some(e => e.id === r.reporterId) || myEmployees.some(e => e.id === r.accusedId)) }}
+          resolveObjection={resolveObjection} resolveSabotage={resolveSabotage}
+        />
+      )}
+    </div>
+  );
+}
+function ShiftAssignForm({ data, branchId, mutate, registeredBy }) {
+  const [date, setDate] = useState(todayISO());
+  const [type, setType] = useState("evening");
+  const [customerZone, setCustomerZone] = useState([]);
+  const [otherZone, setOtherZone] = useState([]);
+  const [saved, setSaved] = useState(false);
+  const employees = data.employees.filter((e) => e.branchId === branchId && e.active !== false);
+  const inWindow = isWithinShiftAssignWindow();
+  const toggle = (list, setList, id) => setList(list.includes(id) ? list.filter(x => x !== id) : [...list, id]);
+  const save = () => {
+    mutate((d) => ({ ...d, shifts: [...d.shifts, { id: uid(), branchId, date, type, customerZone, otherZone, registeredBy, registeredAt: Date.now() }] }));
+    setCustomerZone([]); setOtherZone([]); setSaved(true); setTimeout(() => setSaved(false), 2500);
+  };
+  return (
+    <GlassCard>
+      <h3 style={{ fontFamily: "Cairo", fontWeight: 800, color: COLORS.ink, marginBottom: 6 }}>تسجيل موظفات الشفت</h3>
+      <div style={{ display: "flex", alignItems: "center", gap: 6, marginBottom: 14 }}>
+        <Info size={14} color={inWindow ? COLORS.teal : COLORS.gold} />
+        <span style={{ fontFamily: "Tajawal", fontSize: 12.5, color: inWindow ? "#2F7D67" : COLORS.inkSoft }}>
+          {inWindow ? "نافذة التسجيل الرسمية مفتوحة الآن (6–7 مساءً)" : "نافذة التسجيل الرسمية هي 6:00–7:00 مساءً، يمكنك المتابعة الآن لكن يفضل الالتزام بالتوقيت المحدد"}
+        </span>
+      </div>
+      <div style={{ display: "flex", gap: 10, marginBottom: 16, flexWrap: "wrap" }}>
+        <input type="date" className="input-field" value={date} onChange={(e) => setDate(e.target.value)} />
+        <select className="input-field" value={type} onChange={(e) => setType(e.target.value)}>
+          <option value="evening">مسائي (4:00 – 11:30م)</option>
+          <option value="morning">صباحي</option>
+        </select>
+      </div>
+      <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 16 }} className="responsive-grid">
+        <div>
+          <div className="mini-label" style={{ marginBottom: 8 }}>منطقة تجربة العميل</div>
+          <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
+            {employees.map((e) => (
+              <label key={e.id} className="check-row"><input type="checkbox" checked={customerZone.includes(e.id)} onChange={() => toggle(customerZone, setCustomerZone, e.id)} />{e.name}</label>
+            ))}
+          </div>
+        </div>
+        <div>
+          <div className="mini-label" style={{ marginBottom: 8 }}>مناطق أخرى</div>
+          <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
+            {employees.map((e) => (
+              <label key={e.id} className="check-row"><input type="checkbox" checked={otherZone.includes(e.id)} onChange={() => toggle(otherZone, setOtherZone, e.id)} />{e.name}</label>
+            ))}
+          </div>
+        </div>
+      </div>
+      {employees.length === 0 && <EmptyState icon={Users} title="لا يوجد موظفات في هذا الفرع بعد" hint="أضيفي موظفات من تبويب الفريق والنقاط" />}
+      <div style={{ marginTop: 18 }}>
+        <Btn onClick={save} disabled={employees.length === 0}><Plus size={15} /> حفظ تسجيل الشفت</Btn>
+        {saved && <span style={{ marginRight: 10, fontFamily: "Tajawal", fontSize: 12.5, color: "#2F7D67" }}>تم الحفظ بنجاح ✓</span>}
+      </div>
+    </GlassCard>
+  );
+}
+
+/* ---------------- لوحة الموظفة ---------------- */
+function EmployeePanel({ data, user, mutate, onLogout }) {
+  const [tab, setTab] = useState("mypoints");
+  const month = thisMonth();
+  const stats = computeEmployeeStats(data, user.id, month);
+  const myShifts = data.shifts.filter((s) => shiftHasEmployee(s, user.id)).sort((a, b) => (b.date + b.type).localeCompare(a.date + a.type));
+  const colleagues = data.employees.filter((e) => e.branchId === user.branchId && e.id !== user.id);
+  const submitObjection = (shiftId, reason) => mutate((d) => ({ ...d, objections: [...d.objections, { id: uid(), employeeId: user.id, shiftId, reason, status: "pending" }] }));
+  const submitSabotage = (accusedId, shiftId, description) => mutate((d) => ({ ...d, sabotageReports: [...d.sabotageReports, { id: uid(), reporterId: user.id, accusedId, shiftId: shiftId || null, description, status: "pending" }] }));
+  return (
+    <div>
+      <PanelHeader title={`مرحباً، ${user.name}`} subtitle="لوحة الموظفة" onLogout={onLogout} icon={UserCog} />
+      <Tabs active={tab} onChange={setTab} tabs={[
+        { key: "mypoints", label: "نقاطي", icon: Trophy },
+        { key: "shifts", label: "سجل الشفتات", icon: ClipboardList },
+        { key: "objection", label: "اعتراض على الشفت", icon: AlertTriangle },
+        { key: "sabotage", label: "الإبلاغ عن تخريب", icon: ShieldAlert },
+      ]} />
+      {tab === "mypoints" && (
+        <GlassCard>
+          <div style={{ display: "flex", gap: 20, alignItems: "center", flexWrap: "wrap" }}>
+            <PointsRing stats={stats} size={140} />
+            <div style={{ flex: 1, minWidth: 220, display: "flex", flexDirection: "column", gap: 10 }}>
+              <LegendDot color={COLORS.gold} label="رصيد التقييمات الإيجابية" value={stats.positive} cap={CAPS.positive} />
+              <LegendDot color={COLORS.coral} label="رصيد التقييمات السلبية" value={stats.negative} cap={CAPS.negative} />
+              <LegendDot color={COLORS.violet} label="رصيد الشكاوى" value={stats.complaintsBal} cap={CAPS.complaints} />
+              <LegendDot color={COLORS.teal} label="رصيد السلامة" value={stats.safety} cap={CAPS.safety} />
+            </div>
+          </div>
+          <div style={{ display: "flex", gap: 10, marginTop: 20, flexWrap: "wrap" }}>
+            <MiniStat label="تقييمات إيجابية" value={stats.ratingsCount.positive} />
+            <MiniStat label="تقييمات سلبية" value={stats.ratingsCount.negative} />
+            <MiniStat label="شكاوى" value={stats.complaintsThisMonth.length} />
+            <MiniStat label="حوادث سلامة" value={stats.safetyThisMonth.length} />
+            <MiniStat label="عدد الشفتات" value={stats.numShiftsInMonth} />
+          </div>
+        </GlassCard>
+      )}
+      {tab === "shifts" && (
+        <GlassCard>
+          <h3 style={{ fontFamily: "Cairo", fontWeight: 800, color: COLORS.ink, marginBottom: 14 }}>سجل شفتاتي</h3>
+          {myShifts.length === 0 ? <EmptyState icon={ClipboardList} title="لا يوجد شفتات مسجلة" /> : (
+            <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+              {myShifts.map((s) => (
+                <div key={s.id} className="shift-log-row">
+                  <div style={{ display: "flex", justifyContent: "space-between" }}>
+                    <span style={{ fontFamily: "Tajawal", fontWeight: 700, fontSize: 13.5 }}>{s.date}</span>
+                    <Badge color={s.type === "evening" ? COLORS.violet : COLORS.teal}>{s.type === "evening" ? "مسائي" : "صباحي"}</Badge>
+                  </div>
+                  <div style={{ fontFamily: "Tajawal", fontSize: 12, color: COLORS.inkSoft, marginTop: 4 }}>المنطقة: {s.customerZone.includes(user.id) ? "تجربة العميل" : "منطقة أخرى"}</div>
+                </div>
+              ))}
+            </div>
+          )}
+        </GlassCard>
+      )}
+      {tab === "objection" && <ObjectionForm shifts={myShifts} onSubmit={submitObjection} />}
+      {tab === "sabotage" && <SabotageForm colleagues={colleagues} shifts={myShifts} onSubmit={submitSabotage} />}
+    </div>
+  );
+}
+function ObjectionForm({ shifts, onSubmit }) {
+  const [shiftId, setShiftId] = useState("");
+  const [reason, setReason] = useState("");
+  const [done, setDone] = useState(false);
+  return (
+    <GlassCard>
+      <h3 style={{ fontFamily: "Cairo", fontWeight: 800, color: COLORS.ink, marginBottom: 6 }}>اعتراض على تسجيل الشفت</h3>
+      <p style={{ fontFamily: "Tajawal", fontSize: 12.5, color: COLORS.inkSoft, marginBottom: 14 }}>إذا سُجلتِ في شفت أو منطقة عن طريق الخطأ، يمكنك تقديم اعتراض ليتم مراجعته من قبل مديرة الفرع.</p>
+      <select className="input-field" value={shiftId} onChange={(e) => setShiftId(e.target.value)} style={{ width: "100%", marginBottom: 10 }}>
+        <option value="">اختر الشفت</option>
+        {shifts.map((s) => <option key={s.id} value={s.id}>{s.date} — {s.type === "evening" ? "مسائي" : "صباحي"}</option>)}
+      </select>
+      <textarea className="input-field" placeholder="اذكري سبب الاعتراض" value={reason} onChange={(e) => setReason(e.target.value)} style={{ width: "100%", minHeight: 90, marginBottom: 12 }} />
+      <Btn disabled={!shiftId || !reason.trim()} onClick={() => { onSubmit(shiftId, reason.trim()); setShiftId(""); setReason(""); setDone(true); setTimeout(() => setDone(false), 2500); }}>إرسال الاعتراض</Btn>
+      {done && <span style={{ marginRight: 10, fontFamily: "Tajawal", fontSize: 12.5, color: "#2F7D67" }}>تم إرسال الاعتراض ✓</span>}
+    </GlassCard>
+  );
+}
+function SabotageForm({ colleagues, shifts, onSubmit }) {
+  const [accusedId, setAccusedId] = useState("");
+  const [shiftId, setShiftId] = useState("");
+  const [description, setDescription] = useState("");
+  const [done, setDone] = useState(false);
+  return (
+    <GlassCard>
+      <h3 style={{ fontFamily: "Cairo", fontWeight: 800, color: COLORS.ink, marginBottom: 6 }}>الإبلاغ عن محاولة تخريب</h3>
+      <p style={{ fontFamily: "Tajawal", fontSize: 12.5, color: COLORS.inkSoft, marginBottom: 14 }}>أداة حماية تتيح لك الإبلاغ عن أي محاولة من زميلة لإفساد تجربة العميل بهدف التأثير على تقييمك.</p>
+      <select className="input-field" value={accusedId} onChange={(e) => setAccusedId(e.target.value)} style={{ width: "100%", marginBottom: 10 }}>
+        <option value="">اختر الزميلة المُبلغ عنها</option>
+        {colleagues.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+      </select>
+      <select className="input-field" value={shiftId} onChange={(e) => setShiftId(e.target.value)} style={{ width: "100%", marginBottom: 10 }}>
+        <option value="">الشفت المتعلق بالبلاغ (اختياري)</option>
+        {shifts.map((s) => <option key={s.id} value={s.id}>{s.date} — {s.type === "evening" ? "مسائي" : "صباحي"}</option>)}
+      </select>
+      <textarea className="input-field" placeholder="صفي ما حدث بالتفصيل" value={description} onChange={(e) => setDescription(e.target.value)} style={{ width: "100%", minHeight: 90, marginBottom: 12 }} />
+      <Btn variant="danger" disabled={!accusedId || !description.trim()} onClick={() => { onSubmit(accusedId, shiftId, description.trim()); setAccusedId(""); setShiftId(""); setDescription(""); setDone(true); setTimeout(() => setDone(false), 2500); }}>إرسال البلاغ</Btn>
+      {done && <span style={{ marginRight: 10, fontFamily: "Tajawal", fontSize: 12.5, color: "#2F7D67" }}>تم إرسال البلاغ ✓</span>}
+    </GlassCard>
+  );
+}
+
+/* ---------------- المكون الرئيسي ---------------- */
+function App() {
+  const { data, loading, error, mutate } = useAppData();
+  const [view, setView] = useState("public");
+  const [user, setUser] = useState(null);
+  const handleLogin = (u) => { setUser(u); setView(u.role); };
+  const handleLogout = () => { setUser(null); setView("public"); };
+
+  return (
+    <div className="app-root" dir="rtl">
+      <div className="bg-mesh" />
+      <div className="bg-blob" style={{ width: 340, height: 340, top: "6%", right: "8%", background: COLORS.pink }} />
+      <div className="bg-blob" style={{ width: 300, height: 300, bottom: "4%", left: "6%", background: COLORS.sky, animationDelay: "6s" }} />
+      <div className="bg-blob" style={{ width: 260, height: 260, top: "45%", left: "40%", background: COLORS.lilac, animationDelay: "12s" }} />
+      <div style={{ maxWidth: 1080, margin: "0 auto", padding: "0 18px 60px" }}>
+        <div className="top-nav">
+          <div className="brand-title"><Sparkles size={20} color={COLORS.brandDark} /> منافسة جودة الخدمة</div>
+          {view === "public" && <Btn onClick={() => setView("login")}><LogIn size={15} /> تسجيل الدخول</Btn>}
+          {view === "login" && <Btn variant="ghost" onClick={() => setView("public")}><ArrowRight size={15} /> اللوحة العامة</Btn>}
+        </div>
+        {loading || !data ? (
+          <div style={{ display: "flex", flexDirection: "column", alignItems: "center", padding: 60, gap: 10 }}>
+            <Loader2 size={26} style={{ animation: "spin 1s linear infinite" }} />
+            <span style={{ fontFamily: "Tajawal", color: COLORS.inkSoft }}>جاري تحميل البيانات...</span>
+          </div>
+        ) : (
+          <>
+            {error && <div style={{ background: "rgba(232,141,157,0.15)", border: "1px solid rgba(232,141,157,0.4)", color: "#B85468", padding: "10px 14px", borderRadius: 12, marginBottom: 14, fontFamily: "Tajawal", fontSize: 13 }}>{error}</div>}
+            {view === "public" && <PublicDashboard data={data} />}
+            {view === "login" && <LoginScreen data={data} onLogin={handleLogin} onBack={() => setView("public")} />}
+            {view === "admin" && user && <AdminPanel data={data} mutate={mutate} onLogout={handleLogout} />}
+            {view === "manager" && user && <ManagerPanel data={data} user={user} mutate={mutate} onLogout={handleLogout} />}
+            {view === "employee" && user && <EmployeePanel data={data} user={user} mutate={mutate} onLogout={handleLogout} />}
+          </>
+        )}
+      </div>
+    </div>
+  );
+}
+
+ReactDOM.createRoot(document.getElementById("root")).render(<App />);
+</script>
+
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Cairo:wght@600;700;800&family=Tajawal:wght@400;500;700&display=swap');
+  * { box-sizing: border-box; }
+  .app-root { min-height: 100vh; font-family: 'Tajawal', sans-serif; color: #33415C; position: relative; overflow-x: hidden; }
+  .bg-mesh {
+    position: fixed; inset: 0; z-index: -1;
+    background:
+      radial-gradient(700px 500px at 12% 8%, rgba(234,244,251,0.95), transparent 60%),
+      radial-gradient(800px 600px at 88% 15%, rgba(251,234,242,0.9), transparent 60%),
+      radial-gradient(900px 700px at 50% 95%, rgba(241,236,251,0.85), transparent 65%),
+      linear-gradient(160deg, #F3F8FC 0%, #FAF2F6 55%, #F4F0FB 100%);
+  }
+  .bg-blob { position: fixed; border-radius: 50%; filter: blur(60px); z-index: -1; opacity: 0.55; animation: float 22s ease-in-out infinite; }
+  @keyframes float { 0%, 100% { transform: translate(0,0) scale(1); } 50% { transform: translate(30px,-25px) scale(1.06); } }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .glass-card { background: rgba(255,255,255,0.58); backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px); border: 1px solid rgba(255,255,255,0.7); border-radius: 22px; padding: 20px; box-shadow: 0 8px 30px rgba(91,107,133,0.10); }
+  .stat-tile { display: flex; align-items: center; gap: 12px; padding: 16px 18px; flex: 1; min-width: 190px; }
+  .btn-base { display: inline-flex; align-items: center; gap: 6px; justify-content:center; font-family: 'Tajawal', sans-serif; font-weight: 700; font-size: 13.5px; padding: 9px 16px; border-radius: 12px; border: none; transition: transform 0.15s, box-shadow 0.15s; }
+  .btn-base:hover { transform: translateY(-1px); box-shadow: 0 4px 12px rgba(91,107,133,0.18); }
+  .full-w { width: 100%; }
+  .input-field { font-family: 'Tajawal', sans-serif; font-size: 13.5px; color: #33415C; background: rgba(255,255,255,0.65); border: 1px solid rgba(51,65,92,0.15); border-radius: 10px; padding: 9px 12px; outline: none; }
+  .input-field:focus { border-color: #6E85B7; }
+  .rank-row { display: flex; align-items: center; gap: 10px; background: rgba(255,255,255,0.5); border-radius: 14px; padding: 10px 14px; border: none; cursor: pointer; width: 100%; text-align: right; transition: background 0.15s; }
+  .rank-row:hover { background: rgba(255,255,255,0.75); }
+  .shift-log-row { background: rgba(255,255,255,0.5); border-radius: 14px; padding: 10px 14px; }
+  .list-row { display: flex; align-items: center; gap: 10px; background: rgba(255,255,255,0.5); border-radius: 14px; padding: 10px 14px; border: none; }
+  .report-card { background: rgba(255,255,255,0.55); border-radius: 14px; padding: 12px 14px; }
+  .shift-expand { background: rgba(255,255,255,0.45); border-radius: 14px; padding: 14px; margin-top: 6px; }
+  .mini-label { font-family: 'Tajawal'; font-size: 12px; font-weight: 700; color: #5B6B85; }
+  .tabs-row { display: flex; gap: 6px; overflow-x: auto; margin-bottom: 18px; padding-bottom: 4px; }
+  .tab-btn { display: flex; align-items: center; gap: 6px; white-space: nowrap; font-family: 'Tajawal', sans-serif; font-weight: 700; font-size: 13px; color: #5B6B85; background: rgba(255,255,255,0.45); border: 1px solid rgba(255,255,255,0.6); border-radius: 999px; padding: 8px 16px; cursor: pointer; }
+  .tab-active { background: linear-gradient(135deg, #6E85B7, #4F639A); color: white; border-color: transparent; }
+  .role-btn { display: flex; align-items: center; gap: 10px; width: 100%; padding: 14px 16px; border-radius: 14px; background: rgba(255,255,255,0.55); border: 1px solid rgba(255,255,255,0.7); cursor: pointer; font-family: 'Tajawal', sans-serif; font-weight: 700; font-size: 14px; color: #33415C; }
+  .role-btn:hover { background: rgba(255,255,255,0.8); }
+  .icon-btn { width: 30px; height: 30px; border-radius: 10px; background: rgba(255,255,255,0.6); border: none; display: flex; align-items: center; justify-content: center; cursor: pointer; color: #33415C; }
+  .check-row { display: flex; align-items: center; gap: 8px; font-family: 'Tajawal'; font-size: 13.5px; color: #33415C; cursor: pointer; }
+  .modal-overlay { position: fixed; inset: 0; background: rgba(51,65,92,0.35); backdrop-filter: blur(4px); display: flex; align-items: center; justify-content: center; z-index: 50; padding: 16px; }
+  .modal-panel { background: rgba(255,255,255,0.9); backdrop-filter: blur(20px); border-radius: 22px; padding: 24px; width: 100%; max-width: 520px; max-height: 88vh; overflow-y: auto; box-shadow: 0 20px 60px rgba(51,65,92,0.25); }
+  .top-nav { display: flex; align-items: center; justify-content: space-between; padding: 16px 0 26px; flex-wrap: wrap; gap: 10px; }
+  .brand-title { font-family: 'Cairo', sans-serif; font-weight: 800; font-size: 20px; color: #33415C; display: flex; align-items: center; gap: 8px; }
+  @media (max-width: 760px) { .responsive-grid { grid-template-columns: 1fr !important; } }
+</style>
+</body>
+</html>
