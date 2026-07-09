@@ -1,1157 +1,1650 @@
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
-<meta charset="UTF-8" />
-<meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>منافسة جودة الخدمة</title>
-
-<!-- React + ReactDOM (UMD) + Babel (للسماح بكتابة JSX مباشرة بدون أدوات بناء) -->
-<script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
-<script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
-<script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
-
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>نظام جودة الخدمة</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@300;400;500;700;800;900&family=Cairo:wght@300;400;600;700;900&display=swap" rel="stylesheet">
 <style>
-  html, body { margin: 0; padding: 0; }
-  #root { min-height: 100vh; }
+:root {
+  --bg: #0a0e1a;
+  --bg2: #0f1629;
+  --bg3: #151d35;
+  --card: #1a2240;
+  --card2: #1f2a4a;
+  --border: #2a3a60;
+  --accent: #3b82f6;
+  --accent2: #60a5fa;
+  --gold: #f59e0b;
+  --gold2: #fbbf24;
+  --green: #10b981;
+  --red: #ef4444;
+  --purple: #8b5cf6;
+  --text: #e2e8f0;
+  --text2: #94a3b8;
+  --text3: #64748b;
+  --glow: 0 0 20px rgba(59,130,246,0.3);
+  --glow-gold: 0 0 20px rgba(245,158,11,0.3);
+}
+*{margin:0;padding:0;box-sizing:border-box;}
+body{
+  font-family:'Tajawal',sans-serif;
+  background:var(--bg);
+  color:var(--text);
+  min-height:100vh;
+  overflow-x:hidden;
+}
+body::before{
+  content:'';position:fixed;inset:0;
+  background:radial-gradient(ellipse at 20% 20%, rgba(59,130,246,0.08) 0%, transparent 50%),
+              radial-gradient(ellipse at 80% 80%, rgba(139,92,246,0.06) 0%, transparent 50%);
+  pointer-events:none;z-index:0;
+}
+
+/* ====== LOADING ====== */
+#loading{
+  position:fixed;inset:0;z-index:9999;
+  background:var(--bg);
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:20px;
+  transition:opacity 0.5s;
+}
+#loading .logo{font-size:3rem;font-weight:900;color:var(--accent);letter-spacing:-2px;}
+#loading .bar{width:200px;height:3px;background:var(--bg3);border-radius:99px;overflow:hidden;}
+#loading .bar-fill{height:100%;width:0;background:linear-gradient(90deg,var(--accent),var(--purple));border-radius:99px;transition:width 0.1s;}
+#loading p{color:var(--text2);font-size:0.9rem;}
+
+/* ====== VIEWS ====== */
+.view{display:none;}
+.view.active{display:block;}
+
+/* ====== NAV ====== */
+nav{
+  position:sticky;top:0;z-index:100;
+  background:rgba(10,14,26,0.9);
+  backdrop-filter:blur(20px);
+  border-bottom:1px solid var(--border);
+  padding:0 24px;
+  display:flex;align-items:center;justify-content:space-between;
+  height:60px;
+}
+.nav-brand{font-size:1.2rem;font-weight:800;color:var(--accent2);display:flex;align-items:center;gap:8px;}
+.nav-brand span{color:var(--gold);}
+.nav-links{display:flex;gap:4px;}
+.nav-btn{
+  padding:6px 16px;border-radius:8px;border:none;
+  background:transparent;color:var(--text2);font-family:'Tajawal',sans-serif;
+  font-size:0.9rem;cursor:pointer;transition:all 0.2s;
+}
+.nav-btn:hover{background:var(--bg3);color:var(--text);}
+.nav-btn.active{background:var(--accent);color:#fff;}
+.nav-btn.login-btn{
+  background:var(--card);color:var(--accent2);border:1px solid var(--border);
+}
+.nav-btn.login-btn:hover{border-color:var(--accent);}
+
+/* ====== HERO ====== */
+.hero{
+  padding:60px 24px 40px;
+  text-align:center;
+  position:relative;
+}
+.hero h1{font-size:clamp(2rem,5vw,3.5rem);font-weight:900;line-height:1.1;margin-bottom:16px;}
+.hero h1 .hi{color:var(--gold);}
+.hero p{color:var(--text2);font-size:1.1rem;max-width:500px;margin:0 auto 32px;}
+.hero-stats{
+  display:flex;gap:16px;justify-content:center;flex-wrap:wrap;
+}
+.hero-stat{
+  background:var(--card);border:1px solid var(--border);border-radius:16px;
+  padding:20px 28px;min-width:130px;
+  position:relative;overflow:hidden;
+}
+.hero-stat::before{
+  content:'';position:absolute;top:0;right:0;
+  width:60px;height:60px;
+  background:radial-gradient(circle,rgba(59,130,246,0.15),transparent 70%);
+}
+.hero-stat .val{font-size:2rem;font-weight:900;color:var(--accent2);}
+.hero-stat .lbl{font-size:0.8rem;color:var(--text3);margin-top:2px;}
+
+/* ====== GRID ====== */
+.container{max-width:1100px;margin:0 auto;padding:0 24px 40px;}
+.section-title{
+  font-size:1.3rem;font-weight:700;margin-bottom:20px;
+  display:flex;align-items:center;gap:10px;
+}
+.section-title::after{content:'';flex:1;height:1px;background:var(--border);}
+
+/* ====== LEADERBOARD ====== */
+.leaderboard{display:flex;flex-direction:column;gap:10px;}
+.lb-row{
+  background:var(--card);border:1px solid var(--border);border-radius:14px;
+  padding:14px 18px;display:flex;align-items:center;gap:14px;
+  transition:all 0.2s;cursor:pointer;position:relative;overflow:hidden;
+}
+.lb-row:hover{border-color:var(--accent);transform:translateX(-2px);}
+.lb-row.rank-1{border-color:var(--gold);background:linear-gradient(135deg,var(--card),rgba(245,158,11,0.08));}
+.lb-row.rank-2{border-color:#94a3b8;background:linear-gradient(135deg,var(--card),rgba(148,163,184,0.05));}
+.lb-row.rank-3{border-color:#cd7c2f;background:linear-gradient(135deg,var(--card),rgba(205,124,47,0.05));}
+.rank-badge{
+  width:36px;height:36px;border-radius:50%;
+  display:flex;align-items:center;justify-content:center;
+  font-weight:900;font-size:1rem;flex-shrink:0;
+  background:var(--bg3);color:var(--text2);
+}
+.rank-1 .rank-badge{background:var(--gold);color:#000;}
+.rank-2 .rank-badge{background:#94a3b8;color:#000;}
+.rank-3 .rank-badge{background:#cd7c2f;color:#fff;}
+.lb-info{flex:1;}
+.lb-name{font-weight:700;font-size:1rem;}
+.lb-sub{font-size:0.78rem;color:var(--text3);margin-top:2px;}
+.lb-points{
+  font-size:1.4rem;font-weight:900;color:var(--accent2);
+  text-align:left;min-width:60px;
+}
+.progress-wrap{width:100%;height:5px;background:var(--bg3);border-radius:99px;overflow:hidden;margin-top:6px;}
+.progress-bar{height:100%;border-radius:99px;background:linear-gradient(90deg,var(--accent),var(--purple));transition:width 0.8s ease;}
+
+/* ====== CARDS ====== */
+.cards-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:14px;}
+.card{
+  background:var(--card);border:1px solid var(--border);border-radius:16px;
+  padding:20px;transition:all 0.2s;cursor:pointer;
+}
+.card:hover{border-color:var(--accent);box-shadow:var(--glow);}
+.card-icon{font-size:1.8rem;margin-bottom:10px;}
+.card-val{font-size:1.8rem;font-weight:900;color:var(--accent2);}
+.card-lbl{font-size:0.85rem;color:var(--text2);margin-top:4px;}
+
+/* ====== MODAL ====== */
+.modal-overlay{
+  position:fixed;inset:0;z-index:500;
+  background:rgba(0,0,0,0.7);backdrop-filter:blur(8px);
+  display:flex;align-items:center;justify-content:center;padding:20px;
+}
+.modal-overlay.hidden{display:none;}
+.modal{
+  background:var(--bg2);border:1px solid var(--border);border-radius:20px;
+  padding:28px;width:100%;max-width:500px;max-height:90vh;overflow-y:auto;
+  position:relative;
+}
+.modal-title{font-size:1.3rem;font-weight:800;margin-bottom:20px;color:var(--accent2);}
+.modal-close{
+  position:absolute;top:16px;left:16px;
+  width:32px;height:32px;border-radius:8px;border:none;
+  background:var(--card);color:var(--text2);cursor:pointer;font-size:1.1rem;
+}
+.modal-close:hover{background:var(--red);color:#fff;}
+
+/* ====== FORMS ====== */
+.form-group{margin-bottom:16px;}
+.form-label{display:block;font-size:0.85rem;color:var(--text2);margin-bottom:6px;font-weight:600;}
+.form-input,.form-select,.form-textarea{
+  width:100%;padding:10px 14px;
+  background:var(--bg3);border:1px solid var(--border);border-radius:10px;
+  color:var(--text);font-family:'Tajawal',sans-serif;font-size:0.95rem;
+  outline:none;transition:border 0.2s;
+}
+.form-input:focus,.form-select:focus,.form-textarea:focus{border-color:var(--accent);}
+.form-select option{background:var(--bg3);}
+.form-textarea{resize:vertical;min-height:80px;}
+
+.btn{
+  padding:10px 22px;border-radius:10px;border:none;
+  font-family:'Tajawal',sans-serif;font-size:0.95rem;font-weight:700;
+  cursor:pointer;transition:all 0.2s;display:inline-flex;align-items:center;gap:8px;
+}
+.btn-primary{background:var(--accent);color:#fff;}
+.btn-primary:hover{background:var(--accent2);box-shadow:var(--glow);}
+.btn-secondary{background:var(--card);color:var(--text);border:1px solid var(--border);}
+.btn-secondary:hover{border-color:var(--accent);}
+.btn-danger{background:var(--red);color:#fff;}
+.btn-success{background:var(--green);color:#fff;}
+.btn-gold{background:var(--gold);color:#000;}
+.btn-sm{padding:6px 14px;font-size:0.85rem;}
+.btn-block{width:100%;justify-content:center;}
+
+/* ====== TABS ====== */
+.tabs{display:flex;gap:6px;margin-bottom:20px;background:var(--bg3);padding:5px;border-radius:12px;}
+.tab{
+  flex:1;padding:8px;border-radius:8px;border:none;
+  background:transparent;color:var(--text2);font-family:'Tajawal',sans-serif;
+  font-size:0.9rem;cursor:pointer;transition:all 0.2s;
+}
+.tab.active{background:var(--card);color:var(--text);font-weight:700;}
+
+/* ====== BADGE ====== */
+.badge{
+  display:inline-flex;align-items:center;padding:3px 10px;border-radius:99px;
+  font-size:0.75rem;font-weight:700;
+}
+.badge-green{background:rgba(16,185,129,0.15);color:var(--green);border:1px solid rgba(16,185,129,0.3);}
+.badge-red{background:rgba(239,68,68,0.15);color:var(--red);border:1px solid rgba(239,68,68,0.3);}
+.badge-gold{background:rgba(245,158,11,0.15);color:var(--gold);border:1px solid rgba(245,158,11,0.3);}
+.badge-blue{background:rgba(59,130,246,0.15);color:var(--accent2);border:1px solid rgba(59,130,246,0.3);}
+.badge-purple{background:rgba(139,92,246,0.15);color:var(--purple);border:1px solid rgba(139,92,246,0.3);}
+
+/* ====== POINTS BREAKDOWN ====== */
+.pts-breakdown{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:16px;}
+.pts-card{background:var(--bg3);border-radius:12px;padding:14px;text-align:center;}
+.pts-card .val{font-size:1.5rem;font-weight:900;}
+.pts-card .lbl{font-size:0.75rem;color:var(--text3);margin-top:2px;}
+.pts-green .val{color:var(--green);}
+.pts-red .val{color:var(--red);}
+.pts-gold .val{color:var(--gold);}
+.pts-blue .val{color:var(--accent2);}
+
+/* ====== SHIFT LOG ====== */
+.shift-log{display:flex;flex-direction:column;gap:8px;}
+.shift-item{
+  background:var(--bg3);border-radius:12px;padding:12px 16px;
+  display:flex;align-items:center;justify-content:space-between;gap:10px;
+  border-right:3px solid var(--border);
+}
+.shift-item.morning{border-right-color:var(--gold);}
+.shift-item.evening{border-right-color:var(--purple);}
+.shift-date{font-size:0.8rem;color:var(--text3);}
+.shift-type{font-size:0.85rem;font-weight:700;}
+.shift-zone{font-size:0.75rem;color:var(--text2);}
+
+/* ====== LOGIN ====== */
+.login-wrap{
+  min-height:100vh;display:flex;align-items:center;justify-content:center;
+  padding:20px;position:relative;
+}
+.login-card{
+  width:100%;max-width:400px;
+  background:var(--bg2);border:1px solid var(--border);border-radius:24px;
+  padding:36px;
+}
+.login-logo{text-align:center;margin-bottom:28px;}
+.login-logo .icon{font-size:3rem;margin-bottom:8px;}
+.login-logo h2{font-size:1.6rem;font-weight:900;color:var(--accent2);}
+.login-logo p{color:var(--text3);font-size:0.85rem;}
+.role-tabs{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;margin-bottom:20px;}
+.role-tab{
+  padding:8px 4px;border-radius:10px;border:1px solid var(--border);
+  background:var(--bg3);color:var(--text2);font-family:'Tajawal',sans-serif;
+  font-size:0.8rem;cursor:pointer;transition:all 0.2s;text-align:center;
+}
+.role-tab.active{border-color:var(--accent);background:rgba(59,130,246,0.1);color:var(--accent2);}
+
+/* ====== ADMIN ====== */
+.admin-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:12px;margin-bottom:24px;}
+.admin-card{
+  background:var(--card);border:1px solid var(--border);border-radius:14px;
+  padding:18px;cursor:pointer;transition:all 0.2s;text-align:center;
+}
+.admin-card:hover{border-color:var(--accent);box-shadow:var(--glow);}
+.admin-card .icon{font-size:2rem;margin-bottom:8px;}
+.admin-card .name{font-weight:700;font-size:0.9rem;}
+.admin-card .desc{font-size:0.75rem;color:var(--text3);margin-top:4px;}
+
+/* ====== TABLE ====== */
+.table-wrap{overflow-x:auto;border-radius:12px;border:1px solid var(--border);}
+table{width:100%;border-collapse:collapse;}
+th{background:var(--bg3);padding:10px 14px;text-align:right;font-size:0.8rem;color:var(--text3);font-weight:600;}
+td{padding:10px 14px;border-top:1px solid var(--border);font-size:0.88rem;vertical-align:middle;}
+tr:hover td{background:var(--card);}
+
+/* ====== TOAST ====== */
+#toast-container{
+  position:fixed;bottom:24px;left:50%;transform:translateX(-50%);
+  z-index:9999;display:flex;flex-direction:column;gap:8px;align-items:center;
+}
+.toast{
+  padding:10px 20px;border-radius:10px;font-size:0.9rem;font-weight:600;
+  animation:slideUp 0.3s ease;
+  border:1px solid rgba(255,255,255,0.1);
+  backdrop-filter:blur(10px);
+}
+.toast.success{background:rgba(16,185,129,0.9);color:#fff;}
+.toast.error{background:rgba(239,68,68,0.9);color:#fff;}
+.toast.info{background:rgba(59,130,246,0.9);color:#fff;}
+@keyframes slideUp{from{opacity:0;transform:translateY(20px);}to{opacity:1;transform:translateY(0);}}
+
+/* ====== EMPLOYEE PROFILE ====== */
+.emp-header{
+  background:var(--card);border:1px solid var(--border);border-radius:16px;
+  padding:24px;margin-bottom:20px;
+  display:flex;align-items:center;gap:16px;
+}
+.emp-avatar{
+  width:64px;height:64px;border-radius:50%;
+  background:linear-gradient(135deg,var(--accent),var(--purple));
+  display:flex;align-items:center;justify-content:center;
+  font-size:1.8rem;font-weight:900;color:#fff;flex-shrink:0;
+}
+.emp-name{font-size:1.4rem;font-weight:900;}
+.emp-meta{display:flex;gap:8px;flex-wrap:wrap;margin-top:6px;}
+
+/* ====== GAUGE ====== */
+.gauge-wrap{text-align:center;padding:20px 0;}
+.gauge-val{font-size:3rem;font-weight:900;color:var(--gold);}
+.gauge-max{font-size:1rem;color:var(--text3);}
+.gauge-bar{
+  width:100%;height:20px;background:var(--bg3);border-radius:99px;overflow:hidden;
+  margin:12px 0;position:relative;
+}
+.gauge-fill{
+  height:100%;border-radius:99px;
+  background:linear-gradient(90deg,var(--red),var(--gold),var(--green));
+  transition:width 1s ease;
+  position:relative;
+}
+.gauge-fill::after{
+  content:'';position:absolute;top:0;right:0;
+  width:20px;height:100%;
+  background:rgba(255,255,255,0.3);border-radius:50%;
+  box-shadow:0 0 10px rgba(255,255,255,0.5);
+}
+
+/* ====== CHECKLIST ====== */
+.checklist{display:flex;flex-direction:column;gap:8px;}
+.check-item{
+  display:flex;align-items:center;gap:12px;
+  background:var(--bg3);border-radius:10px;padding:10px 14px;
+  cursor:pointer;transition:all 0.2s;
+}
+.check-item:hover{background:var(--card);}
+.check-item input[type=checkbox]{
+  width:18px;height:18px;accent-color:var(--accent);cursor:pointer;
+}
+.check-item label{cursor:pointer;flex:1;}
+
+/* ====== OBJECTION ====== */
+.objection-form{
+  background:rgba(239,68,68,0.05);border:1px solid rgba(239,68,68,0.2);
+  border-radius:12px;padding:16px;margin-top:12px;
+}
+
+/* ====== SABOTAGE REPORT ====== */
+.sabotage-form{
+  background:rgba(245,158,11,0.05);border:1px solid rgba(245,158,11,0.2);
+  border-radius:12px;padding:16px;
+}
+
+/* ====== SHIFT ASSIGNMENT ====== */
+.shift-assign-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;}
+.zone-box{
+  background:var(--bg3);border:1px solid var(--border);border-radius:12px;padding:14px;
+}
+.zone-box h4{font-size:0.9rem;font-weight:700;margin-bottom:10px;color:var(--text2);}
+.zone-box.cx{border-color:rgba(16,185,129,0.3);}
+.zone-box.other{border-color:rgba(59,130,246,0.3);}
+
+/* ====== RESPONSIVE ====== */
+@media(max-width:600px){
+  .shift-assign-grid{grid-template-columns:1fr;}
+  .pts-breakdown{grid-template-columns:1fr 1fr;}
+  .hero-stats{gap:10px;}
+  .hero-stat{padding:14px 18px;min-width:100px;}
+}
+
+/* ====== EMPTY STATE ====== */
+.empty{text-align:center;padding:40px;color:var(--text3);}
+.empty .icon{font-size:2.5rem;margin-bottom:10px;}
+
+/* ====== SCROLLBAR ====== */
+::-webkit-scrollbar{width:6px;height:6px;}
+::-webkit-scrollbar-track{background:var(--bg);}
+::-webkit-scrollbar-thumb{background:var(--border);border-radius:99px;}
+
+/* ====== HEADER CHIPS ====== */
+.chip{
+  display:inline-flex;align-items:center;gap:6px;
+  padding:4px 12px;border-radius:99px;
+  background:var(--bg3);border:1px solid var(--border);
+  font-size:0.78rem;color:var(--text2);
+}
+.chip.online::before{
+  content:'';width:7px;height:7px;border-radius:50%;
+  background:var(--green);box-shadow:0 0 8px var(--green);
+}
+
+/* status dot */
+.dot{width:8px;height:8px;border-radius:50%;display:inline-block;}
+.dot-green{background:var(--green);}
+.dot-red{background:var(--red);}
+.dot-gold{background:var(--gold);}
+
+/* ====== SECTION DIVIDER ====== */
+hr.divider{border:none;border-top:1px solid var(--border);margin:20px 0;}
+
+/* ====== NOTIFY PANEL ====== */
+.notify-list{display:flex;flex-direction:column;gap:8px;max-height:300px;overflow-y:auto;}
+.notify-item{
+  background:var(--bg3);border-radius:10px;padding:12px 14px;
+  border-right:3px solid var(--border);
+  font-size:0.85rem;
+}
+.notify-item.warn{border-right-color:var(--gold);}
+.notify-item.info{border-right-color:var(--accent);}
+.notify-item.danger{border-right-color:var(--red);}
+.notify-time{font-size:0.72rem;color:var(--text3);margin-top:4px;}
 </style>
 </head>
 <body>
-<div id="root"></div>
 
-<!-- حارس بسيط بلا أي اعتماديات: إن ظلّت #root فارغة (فشل تحميل React/Babel من CDN)
-     يظهر رسالة تشخيصية بدل صفحة بيضاء صامتة تماماً -->
-<script>
-  setTimeout(function () {
-    var root = document.getElementById("root");
-    if (root && root.children.length === 0) {
-      var reasons = [];
-      if (typeof React === "undefined") reasons.push("لم يتم تحميل مكتبة React (تحقق من الاتصال بالإنترنت أو من مانع الإعلانات الذي قد يحجب unpkg.com)");
-      if (typeof Babel === "undefined") reasons.push("لم يتم تحميل Babel (لتحويل كود JSX)");
-      root.innerHTML =
-        '<div dir="rtl" style="max-width:600px;margin:60px auto;padding:20px;font-family:sans-serif;color:#33415C;text-align:center;">' +
-        '<h2>تعذّر تحميل الصفحة</h2>' +
-        '<p>على الأغلب أحد الملفات الخارجية (React أو Babel) لم يُحمَّل بنجاح.</p>' +
-        (reasons.length ? '<ul style="text-align:right;display:inline-block;">' + reasons.map(function(r){return '<li>' + r + '</li>';}).join('') + '</ul>' : '') +
-        '<p>افتحي أدوات المطوّر (F12) وتبويب Console لمعرفة الخطأ بالتفصيل، وتأكدي من فتح الصفحة عبر خادم ويب (http/https) وليس بفتح الملف مباشرة من جهازك.</p>' +
-        '</div>';
-    }
-  }, 6000);
-</script>
+<!-- LOADING -->
+<div id="loading">
+  <div class="logo">⭐ جودة الخدمة</div>
+  <div class="bar"><div class="bar-fill" id="loadBar"></div></div>
+  <p>جارٍ تحميل النظام...</p>
+</div>
 
-<!-- ============================================================ -->
-<!-- طبقة Firebase: تُهيّئ المشروع وتعرّض دوال بسيطة على window.fb  -->
-<!-- ============================================================ -->
+<!-- TOAST -->
+<div id="toast-container"></div>
+
+<!-- MODALS -->
+<div class="modal-overlay hidden" id="modal-overlay">
+  <div class="modal" id="modal-content">
+    <button class="modal-close" onclick="closeModal()">✕</button>
+    <div id="modal-body"></div>
+  </div>
+</div>
+
+<!-- ===================== PUBLIC VIEW ===================== -->
+<div class="view active" id="view-public">
+  <nav>
+    <div class="nav-brand">⭐ <span>جودة</span> الخدمة</div>
+    <div class="nav-links">
+      <button class="nav-btn active" onclick="publicTab('leaderboard',this)">الترتيب</button>
+      <button class="nav-btn" onclick="publicTab('stats',this)">الإحصائيات</button>
+      <button class="nav-btn login-btn" onclick="showView('view-login')">🔐 دخول</button>
+    </div>
+  </nav>
+
+  <div class="hero">
+    <h1>لوحة <span class="hi">المنافسة</span><br>العامة</h1>
+    <p>تابعي أداءك ونقاطك وترتيبك في الوقت الفعلي</p>
+    <div class="hero-stats" id="hero-stats">
+      <div class="hero-stat"><div class="val" id="hs-employees">-</div><div class="lbl">موظفة</div></div>
+      <div class="hero-stat"><div class="val" id="hs-positive">-</div><div class="lbl">تقييم إيجابي</div></div>
+      <div class="hero-stat"><div class="val" id="hs-negative">-</div><div class="lbl">تقييم سلبي</div></div>
+      <div class="hero-stat"><div class="val" id="hs-shifts">-</div><div class="lbl">شفت هذا الشهر</div></div>
+    </div>
+  </div>
+
+  <div class="container">
+    <div id="public-leaderboard">
+      <div class="section-title">🏆 ترتيب الموظفات</div>
+      <div class="leaderboard" id="lb-list">
+        <div class="empty"><div class="icon">⏳</div><p>جارٍ تحميل البيانات...</p></div>
+      </div>
+    </div>
+
+    <div id="public-stats" style="display:none">
+      <div class="section-title">📊 إحصائيات هذا الشهر</div>
+      <div class="cards-grid" id="stats-cards"></div>
+    </div>
+  </div>
+</div>
+
+<!-- ===================== LOGIN VIEW ===================== -->
+<div class="view" id="view-login">
+  <div class="login-wrap">
+    <div class="login-card">
+      <div class="login-logo">
+        <div class="icon">⭐</div>
+        <h2>نظام جودة الخدمة</h2>
+        <p>تسجيل الدخول للوصول إلى لوحة التحكم</p>
+      </div>
+      <div class="role-tabs">
+        <button class="role-tab active" onclick="setLoginRole('employee',this)">👩 موظفة</button>
+        <button class="role-tab" onclick="setLoginRole('manager',this)">👩‍💼 مديرة</button>
+        <button class="role-tab" onclick="setLoginRole('admin',this)">🔧 مسؤول</button>
+      </div>
+      <div class="form-group">
+        <label class="form-label">اسم المستخدم</label>
+        <input class="form-input" id="login-user" placeholder="أدخلي اسم المستخدم">
+      </div>
+      <div class="form-group">
+        <label class="form-label">كلمة المرور</label>
+        <input class="form-input" type="password" id="login-pass" placeholder="••••••••" onkeydown="if(event.key==='Enter')doLogin()">
+      </div>
+      <button class="btn btn-primary btn-block" onclick="doLogin()">🔐 دخول</button>
+      <button class="btn btn-secondary btn-block" style="margin-top:10px" onclick="showView('view-public')">← العودة للوحة العامة</button>
+      <div style="margin-top:14px;padding:10px;background:var(--bg3);border-radius:10px;font-size:0.78rem;color:var(--text3);">
+        <b>بيانات تجريبية:</b><br>
+        موظفة: سارة / 1234 | مديرة: manager / admin | مسؤول: admin / superadmin
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ===================== EMPLOYEE VIEW ===================== -->
+<div class="view" id="view-employee">
+  <nav>
+    <div class="nav-brand">⭐ <span id="emp-nav-name">موظفة</span></div>
+    <div class="nav-links">
+      <button class="nav-btn active" onclick="empTab('dashboard',this)">لوحتي</button>
+      <button class="nav-btn" onclick="empTab('shifts',this)">الشفتات</button>
+      <button class="nav-btn" onclick="empTab('report',this)">إبلاغ</button>
+      <button class="nav-btn" onclick="doLogout()">خروج</button>
+    </div>
+  </nav>
+  <div class="container" style="padding-top:24px">
+    <div id="emp-dashboard">
+      <div class="emp-header" id="emp-profile-header"></div>
+      <div class="gauge-wrap" id="emp-gauge"></div>
+      <div class="pts-breakdown" id="emp-pts-breakdown"></div>
+      <hr class="divider">
+      <div class="section-title">📋 آخر التقييمات</div>
+      <div id="emp-reviews-list"></div>
+    </div>
+    <div id="emp-shifts" style="display:none">
+      <div class="section-title">📅 سجل الشفتات</div>
+      <div class="shift-log" id="emp-shift-log"></div>
+      <hr class="divider">
+      <div class="section-title" style="color:var(--red)">⚠️ الاعتراضات</div>
+      <div id="emp-objections-list"></div>
+      <button class="btn btn-danger btn-sm" style="margin-top:12px" onclick="openObjectionForm()">
+        + تقديم اعتراض على شفت
+      </button>
+    </div>
+    <div id="emp-report" style="display:none">
+      <div class="section-title">🛡️ الإبلاغ عن محاولة تخريب</div>
+      <p style="color:var(--text2);font-size:0.9rem;margin-bottom:16px;">
+        إذا لاحظتِ محاولة من زميلة للتأثير سلباً على تجربة العميل بقصد الإضرار بتقييمك، يمكنك الإبلاغ هنا.
+      </p>
+      <div class="sabotage-form">
+        <div class="form-group">
+          <label class="form-label">الموظفة المُبلَّغ عنها</label>
+          <select class="form-select" id="sabotage-target"></select>
+        </div>
+        <div class="form-group">
+          <label class="form-label">وقت الحادثة</label>
+          <input class="form-input" type="datetime-local" id="sabotage-time">
+        </div>
+        <div class="form-group">
+          <label class="form-label">تفاصيل الحادثة</label>
+          <textarea class="form-textarea" id="sabotage-details" placeholder="اشرحي ما حدث بالتفصيل..."></textarea>
+        </div>
+        <button class="btn btn-gold" onclick="submitSabotageReport()">📤 إرسال البلاغ</button>
+      </div>
+      <hr class="divider">
+      <div class="section-title">📋 بلاغاتي السابقة</div>
+      <div id="my-sabotage-reports"></div>
+    </div>
+  </div>
+</div>
+
+<!-- ===================== MANAGER VIEW ===================== -->
+<div class="view" id="view-manager">
+  <nav>
+    <div class="nav-brand">👩‍💼 <span>مديرة الفرع</span></div>
+    <div class="nav-links">
+      <button class="nav-btn active" onclick="mgrTab('today',this)">اليوم</button>
+      <button class="nav-btn" onclick="mgrTab('employees',this)">الموظفات</button>
+      <button class="nav-btn" onclick="mgrTab('reports',this)">التقارير</button>
+      <button class="nav-btn" onclick="doLogout()">خروج</button>
+    </div>
+  </nav>
+  <div class="container" style="padding-top:24px">
+    <div id="mgr-today">
+      <div class="section-title">📋 تسجيل شفت اليوم</div>
+      <div id="mgr-time-status"></div>
+      <div style="margin-bottom:16px">
+        <label class="form-label">نوع الشفت</label>
+        <div class="tabs" style="max-width:300px">
+          <button class="tab active" onclick="setShiftType('morning',this)">☀️ صباحي</button>
+          <button class="tab" onclick="setShiftType('evening',this)">🌙 مسائي</button>
+        </div>
+      </div>
+      <div class="shift-assign-grid">
+        <div class="zone-box cx">
+          <h4>🛍️ منطقة تجربة العميل</h4>
+          <div class="checklist" id="zone-cx"></div>
+        </div>
+        <div class="zone-box other">
+          <h4>🏪 مناطق أخرى</h4>
+          <div class="checklist" id="zone-other"></div>
+        </div>
+      </div>
+      <div style="margin-top:16px;display:flex;gap:10px;flex-wrap:wrap">
+        <button class="btn btn-primary" onclick="saveShiftAssignment()">💾 حفظ الشفت</button>
+        <button class="btn btn-secondary" onclick="loadShiftForm()">🔄 تحديث</button>
+      </div>
+      <hr class="divider">
+      <div class="section-title">⚠️ الاعتراضات المعلقة</div>
+      <div id="mgr-objections"></div>
+    </div>
+    <div id="mgr-employees" style="display:none">
+      <div class="section-title">👩‍💼 الموظفات</div>
+      <div class="leaderboard" id="mgr-emp-list"></div>
+    </div>
+    <div id="mgr-reports" style="display:none">
+      <div class="section-title">📊 تقارير جودة الشهر</div>
+      <div id="mgr-report-content"></div>
+      <hr class="divider">
+      <div class="section-title">🛡️ بلاغات التخريب</div>
+      <div id="mgr-sabotage-list"></div>
+    </div>
+  </div>
+</div>
+
+<!-- ===================== ADMIN VIEW ===================== -->
+<div class="view" id="view-admin">
+  <nav>
+    <div class="nav-brand">🔧 <span>مسؤول الصيانة</span></div>
+    <div class="nav-links">
+      <button class="nav-btn active" onclick="adminTab('overview',this)">نظرة عامة</button>
+      <button class="nav-btn" onclick="adminTab('employees',this)">الموظفات</button>
+      <button class="nav-btn" onclick="adminTab('reviews',this)">التقييمات</button>
+      <button class="nav-btn" onclick="adminTab('safety',this)">السلامة</button>
+      <button class="nav-btn" onclick="doLogout()">خروج</button>
+    </div>
+  </nav>
+  <div class="container" style="padding-top:24px">
+    <div id="admin-overview">
+      <div class="section-title">📊 لوحة الإدارة الكاملة</div>
+      <div class="admin-grid">
+        <div class="admin-card" onclick="openAddEmployee()">
+          <div class="icon">👩➕</div>
+          <div class="name">إضافة موظفة</div>
+          <div class="desc">تسجيل موظفة جديدة في النظام</div>
+        </div>
+        <div class="admin-card" onclick="openAddReview()">
+          <div class="icon">⭐➕</div>
+          <div class="name">إضافة تقييم</div>
+          <div class="desc">إضافة تقييم إيجابي أو سلبي</div>
+        </div>
+        <div class="admin-card" onclick="openAddComplaint()">
+          <div class="icon">📋➕</div>
+          <div class="name">إضافة شكوى</div>
+          <div class="desc">تسجيل شكوى على موظفة</div>
+        </div>
+        <div class="admin-card" onclick="openSafetyDeduction()">
+          <div class="icon">🛡️⚡</div>
+          <div class="name">خصم السلامة</div>
+          <div class="desc">تطبيق خصم سلامة على موظفات المركز</div>
+        </div>
+        <div class="admin-card" onclick="adminTab('employees',document.querySelector('[onclick*=employees]'))">
+          <div class="icon">👥</div>
+          <div class="name">إدارة الموظفات</div>
+          <div class="desc">عرض وتعديل بيانات الموظفات</div>
+        </div>
+        <div class="admin-card" onclick="openResetMonth()">
+          <div class="icon">🔄</div>
+          <div class="name">إعادة ضبط الشهر</div>
+          <div class="desc">بدء دورة تقييم جديدة</div>
+        </div>
+      </div>
+      <div class="section-title">📈 إحصائيات سريعة</div>
+      <div class="cards-grid" id="admin-quick-stats"></div>
+    </div>
+    <div id="admin-employees" style="display:none">
+      <div class="section-title">👩 قائمة الموظفات
+        <button class="btn btn-primary btn-sm" onclick="openAddEmployee()" style="margin-right:auto">+ إضافة</button>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr>
+            <th>الاسم</th><th>الاسم الوظيفي</th><th>النقاط</th><th>الشفتات</th><th>الحالة</th><th>إجراءات</th>
+          </tr></thead>
+          <tbody id="admin-emp-table"></tbody>
+        </table>
+      </div>
+    </div>
+    <div id="admin-reviews" style="display:none">
+      <div class="section-title">⭐ سجل التقييمات
+        <button class="btn btn-primary btn-sm" onclick="openAddReview()" style="margin-right:auto">+ إضافة</button>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr>
+            <th>التاريخ والوقت</th><th>الموظفة</th><th>النوع</th><th>الوزن</th><th>الشفت</th>
+          </tr></thead>
+          <tbody id="admin-reviews-table"></tbody>
+        </table>
+      </div>
+    </div>
+    <div id="admin-safety" style="display:none">
+      <div class="section-title">🛡️ خصومات السلامة</div>
+      <button class="btn btn-danger" onclick="openSafetyDeduction()" style="margin-bottom:16px">⚡ تطبيق خصم سلامة جديد</button>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>التاريخ</th><th>السبب</th><th>المتأثرات</th><th>الخصم</th></tr></thead>
+          <tbody id="admin-safety-table"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Firebase + App JS -->
 <script type="module">
-  import { initializeApp } from "https://www.gstatic.com/firebasejs/12.15.0/firebase-app.js";
-  import {
-    getFirestore, doc, setDoc, onSnapshot,
-  } from "https://www.gstatic.com/firebasejs/12.15.0/firebase-firestore.js";
-  import {
-    getAuth, signInAnonymously, onAuthStateChanged,
-  } from "https://www.gstatic.com/firebasejs/12.15.0/firebase-auth.js";
+import { initializeApp } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-app.js";
+import { getFirestore, collection, doc, getDoc, getDocs, setDoc, addDoc, updateDoc, deleteDoc, query, where, orderBy, onSnapshot, serverTimestamp, Timestamp }
+  from "https://www.gstatic.com/firebasejs/11.0.1/firebase-firestore.js";
 
-  // إعدادات مشروعك في Firebase
-  const firebaseConfig = {
-    apiKey: "AIzaSyBDD2OJiWLW_9-8_OB-clP3ldue-9gIe68",
-    authDomain: "rev1-cb985.firebaseapp.com",
-    projectId: "rev1-cb985",
-    storageBucket: "rev1-cb985.firebasestorage.app",
-    messagingSenderId: "978623405416",
-    appId: "1:978623405416:web:9eb6deedb8fc5b30354add",
-  };
-
-  const app = initializeApp(firebaseConfig);
-  const db = getFirestore(app);
-  const auth = getAuth(app);
-
-  const DOC_REF = doc(db, "competition", "data");
-
-  function emptyData() {
-    return {
-      admin: { password: "admin123" },
-      branches: [{ id: "branch-main", name: "الفرع الرئيسي" }],
-      managers: [],
-      employees: [],
-      shifts: [],
-      ratings: [],
-      complaints: [],
-      safetyIncidents: [],
-      objections: [],
-      sabotageReports: [],
-    };
-  }
-
-  window.fb = {
-    ready: false,
-    async ensureAuth() {
-      if (auth.currentUser) return auth.currentUser;
-      return new Promise((resolve, reject) => {
-        const unsub = onAuthStateChanged(auth, (u) => {
-          if (u) { unsub(); resolve(u); }
-        }, reject);
-        signInAnonymously(auth).catch(reject);
-      });
-    },
-    // يشترك بالمستند ويستدعي callback في كل مرة تتغيّر فيها البيانات (بما فيها كتاباتنا نحن)
-    subscribe(callback) {
-      return onSnapshot(DOC_REF, async (snap) => {
-        if (!snap.exists()) {
-          const seed = emptyData();
-          await setDoc(DOC_REF, seed);
-          callback(seed);
-        } else {
-          callback(snap.data());
-        }
-      }, (err) => {
-        console.error("Firestore error:", err);
-        window.dispatchEvent(new CustomEvent("fb-error", { detail: err.message }));
-      });
-    },
-    async save(data) {
-      await setDoc(DOC_REF, data);
-    },
-  };
-
-  window.fb.ensureAuth()
-    .then(() => { window.fb.ready = true; window.dispatchEvent(new Event("fb-ready")); })
-    .catch((e) => window.dispatchEvent(new CustomEvent("fb-error", { detail: e.message })));
-</script>
-
-<!-- ============================================================ -->
-<!-- تطبيق React (JSX يُحوَّل مباشرة في المتصفح عبر Babel)         -->
-<!-- ============================================================ -->
-<script type="text/babel" data-presets="react">
-const { useState, useEffect, useMemo, useCallback } = React;
-
-/* ---------------- أيقونات بسيطة بديلة عن lucide-react ---------------- */
-function makeIcon(paths) {
-  return function Icon({ size = 16, color = "currentColor", style }) {
-    return (
-      <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color}
-           strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" style={style}>
-        {paths}
-      </svg>
-    );
-  };
-}
-const Star = makeIcon(<polygon points="12 2 15 9 22 9.3 16.5 14 18.5 21 12 17 5.5 21 7.5 14 2 9.3 9 9" />);
-const ThumbsDown = makeIcon(<path d="M17 14V2M22 13a2 2 0 0 1-2 2h-4.5l1 4-.5 1.5-6-6V4h9a2 2 0 0 1 2 2z" />);
-const MessageSquareWarning = makeIcon(<><path d="M21 11.5a8.38 8.38 0 0 1-9 8.4 8.5 8.5 0 0 1-4-1L3 20l1.1-4a8.38 8.38 0 0 1-1-4A8.5 8.5 0 0 1 12 3.6a8.38 8.38 0 0 1 9 7.9z"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></>);
-const ShieldAlert = makeIcon(<><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><line x1="12" y1="8" x2="12" y2="13"/><line x1="12" y1="16" x2="12.01" y2="16"/></>);
-const ShieldCheck = makeIcon(<><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/></>);
-const Users = makeIcon(<><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></>);
-const LogIn = makeIcon(<><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"/><polyline points="10 17 15 12 10 7"/><line x1="15" y1="12" x2="3" y2="12"/></>);
-const LogOut = makeIcon(<><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></>);
-const Plus = makeIcon(<><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></>);
-const Check = makeIcon(<polyline points="20 6 9 17 4 12"/>);
-const X = makeIcon(<><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></>);
-const Building2 = makeIcon(<><path d="M6 22V4a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v18"/><path d="M13 8h6a1 1 0 0 1 1 1v13"/><path d="M9 8h1"/><path d="M9 12h1"/><path d="M9 16h1"/><path d="M17 12h1"/><path d="M17 16h1"/></>);
-const UserCog = makeIcon(<><circle cx="9" cy="7" r="4"/><path d="M2 21v-2a4 4 0 0 1 4-4h3"/><circle cx="19" cy="15" r="2"/><path d="M19 11v1"/><path d="M19 18v1"/><path d="M22 15h-1"/><path d="M16 15h-1"/></>);
-const ClipboardList = makeIcon(<><rect x="8" y="2" width="8" height="4" rx="1"/><path d="M9 4H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2h-3"/><line x1="9" y1="11" x2="15" y2="11"/><line x1="9" y1="15" x2="15" y2="15"/></>);
-const Trophy = makeIcon(<><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0V4z"/><path d="M17 5h3a2 2 0 0 1-2 4h-1M7 5H4a2 2 0 0 0 2 4h1"/></>);
-const ArrowRight = makeIcon(<><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></>);
-const AlertTriangle = makeIcon(<><path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></>);
-const Clock = makeIcon(<><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></>);
-const Sparkles = makeIcon(<path d="M12 2l1.8 5.5L19 9l-5.2 1.5L12 16l-1.8-5.5L5 9l5.2-1.5L12 2zM19 15l.8 2.4L22 18l-2.2.6L19 21l-.8-2.4L16 18l2.2-.6L19 15z"/>);
-const ChevronLeft = makeIcon(<polyline points="15 18 9 12 15 6" />);
-const Info = makeIcon(<><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></>);
-const Loader2 = makeIcon(<path d="M21 12a9 9 0 1 1-6.219-8.56" />);
-
-/* ---------------- ثوابت نظام النقاط ---------------- */
-const POS_WEIGHT = 0.25;
-const NEG_WEIGHT = 0.5;
-const CAPS = { positive: 5, negative: 2, complaints: 2, safety: 2 };
-const TOTAL_MAX = CAPS.positive + CAPS.negative + CAPS.complaints + CAPS.safety;
-
-const COLORS = {
-  ink: "#33415C", inkSoft: "#5B6B85", sky: "#EAF4FB", pink: "#FBEAF2", lilac: "#F1ECFB",
-  gold: "#D9A441", coral: "#E88D9D", violet: "#9B8AC4", teal: "#5FB6A0",
-  brand: "#6E85B7", brandDark: "#4F639A", track: "rgba(51,65,92,0.09)",
-  glass: "rgba(255,255,255,0.58)", glassStrong: "rgba(255,255,255,0.78)",
+const firebaseConfig = {
+  apiKey: "AIzaSyBDD2OJiWLW_9-8_OB-clP3ldue-9gIe68",
+  authDomain: "rev1-cb985.firebaseapp.com",
+  projectId: "rev1-cb985",
+  storageBucket: "rev1-cb985.firebasestorage.app",
+  messagingSenderId: "978623405416",
+  appId: "1:978623405416:web:9eb6deedb8fc5b30354add"
 };
 
-const uid = () => Math.random().toString(36).slice(2, 10) + Date.now().toString(36).slice(-4);
-const todayISO = () => new Date().toISOString().slice(0, 10);
-const monthOf = (d) => (d || "").slice(0, 7);
-const thisMonth = () => todayISO().slice(0, 7);
-function fmtNum(n) {
-  const r = Math.round(n * 100) / 100;
-  return (Number.isInteger(r) ? r : r.toFixed(2)).toString();
+const app = initializeApp(firebaseConfig);
+const db = getFirestore(app);
+
+// ============ STATE ============
+let currentUser = null;
+let loginRole = 'employee';
+let shiftType = 'evening';
+let allEmployees = [];
+let allReviews = [];
+let allShifts = [];
+let allComplaints = [];
+let allSafetyEvents = [];
+let allObjections = [];
+let allSabotageReports = [];
+
+// ============ SEED DATA ============
+async function seedIfEmpty() {
+  const snap = await getDocs(collection(db,'employees'));
+  if (!snap.empty) return;
+  const emps = [
+    {name:'سارة المطيري',username:'سارة',password:'1234',role:'employee',active:true},
+    {name:'نورة الشمري',username:'نورة',password:'1234',role:'employee',active:true},
+    {name:'ريم العتيبي',username:'ريم',password:'1234',role:'employee',active:true},
+    {name:'هند القحطاني',username:'هند',password:'1234',role:'employee',active:true},
+    {name:'لينا الزهراني',username:'لينا',password:'1234',role:'employee',active:true},
+    {name:'مديرة الفرع',username:'manager',password:'admin',role:'manager',active:true},
+  ];
+  for (const e of emps) await addDoc(collection(db,'employees'),{...e,createdAt:serverTimestamp()});
+
+  await setDoc(doc(db,'system','config'),{
+    adminUser:'admin',adminPass:'superadmin',
+    morningShiftStart:'08:00',eveningShiftStart:'16:00',
+    assignmentWindowStart:'18:00',assignmentWindowEnd:'19:00'
+  });
 }
 
-/* ---------------- Hook البيانات (Firestore) ---------------- */
-function useAppData() {
-  const [data, setData] = useState(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState(null);
-
-  useEffect(() => {
-    let unsub = null;
-    function start() {
-      unsub = window.fb.subscribe((d) => { setData(d); setLoading(false); });
-    }
-    const timeoutId = setTimeout(() => {
-      if (!unsub) {
-        setError("تعذر تحميل البيانات خلال وقت كافٍ. تأكدي من فتح الصفحة عبر خادم ويب (وليس بفتح الملف مباشرة)، ومن اتصال الإنترنت، ومن عدم وجود مانع إعلانات يحجب Firebase.");
-        setLoading(false);
-      }
-    }, 10000);
-    if (window.fb && window.fb.ready) start();
-    const onReady = () => { clearTimeout(timeoutId); start(); };
-    const onErr = (e) => { clearTimeout(timeoutId); setError("تعذر الاتصال بقاعدة البيانات: " + e.detail); setLoading(false); };
-    window.addEventListener("fb-ready", onReady);
-    window.addEventListener("fb-error", onErr);
-    return () => {
-      clearTimeout(timeoutId);
-      window.removeEventListener("fb-ready", onReady);
-      window.removeEventListener("fb-error", onErr);
-      if (unsub) unsub();
-    };
-  }, []);
-
-  const mutate = useCallback((updater) => {
-    setData((prev) => {
-      const next = updater(prev);
-      window.fb.save(next).catch(() => setError("تعذر حفظ البيانات، حاول مرة أخرى."));
-      return next;
-    });
-  }, []);
-
-  return { data, loading, error, mutate };
+// ============ LOAD ALL DATA ============
+async function loadAll() {
+  const [eSnap,rSnap,sSnap,cSnap,seSnap,oSnap,sbSnap] = await Promise.all([
+    getDocs(collection(db,'employees')),
+    getDocs(query(collection(db,'reviews'),orderBy('timestamp','desc'))),
+    getDocs(query(collection(db,'shifts'),orderBy('date','desc'))),
+    getDocs(collection(db,'complaints')),
+    getDocs(collection(db,'safetyEvents')),
+    getDocs(collection(db,'objections')),
+    getDocs(collection(db,'sabotageReports')),
+  ]);
+  allEmployees = eSnap.docs.map(d=>({id:d.id,...d.data()}));
+  allReviews = rSnap.docs.map(d=>({id:d.id,...d.data()}));
+  allShifts = sSnap.docs.map(d=>({id:d.id,...d.data()}));
+  allComplaints = cSnap.docs.map(d=>({id:d.id,...d.data()}));
+  allSafetyEvents = seSnap.docs.map(d=>({id:d.id,...d.data()}));
+  allObjections = oSnap.docs.map(d=>({id:d.id,...d.data()}));
+  allSabotageReports = sbSnap.docs.map(d=>({id:d.id,...d.data()}));
 }
 
-/* ---------------- حساب النقاط ---------------- */
-function shiftHasEmployee(shift, empId) {
-  return shift.customerZone.includes(empId) || shift.otherZone.includes(empId);
-}
-function computeEmployeeStats(data, employeeId, monthStr) {
-  const shiftsAll = data.shifts.filter((s) => shiftHasEmployee(s, employeeId));
-  const shiftsInMonth = shiftsAll.filter((s) => monthOf(s.date) === monthStr);
-  const numShiftsInMonth = shiftsInMonth.length;
+// ============ POINTS CALCULATION ============
+function calcPoints(empId) {
+  const now = new Date();
+  const monthStart = new Date(now.getFullYear(), now.getMonth(), 1);
 
-  let posSum = 0, negDeduct = 0;
-  const zoneShiftsInMonth = shiftsInMonth.filter((s) => s.customerZone.includes(employeeId));
-  zoneShiftsInMonth.forEach((s) => {
-    const N = Math.max(1, s.customerZone.length);
-    data.ratings.filter((r) => r.shiftId === s.id).forEach((r) => {
-      if (r.type === "positive") posSum += POS_WEIGHT / N; else negDeduct += NEG_WEIGHT / N;
-    });
+  // Shifts this month for this employee
+  const myShifts = allShifts.filter(s => {
+    const d = s.date?.toDate ? s.date.toDate() : new Date(s.date);
+    return d >= monthStart && (s.cxEmployees?.includes(empId) || s.otherEmployees?.includes(empId));
+  });
+  const shiftCount = myShifts.length || 1;
+
+  // Reviews this month where employee was in CX zone
+  const myReviews = allReviews.filter(r => {
+    const d = r.timestamp?.toDate ? r.timestamp.toDate() : new Date(r.timestamp||0);
+    return d >= monthStart && r.employeeId === empId;
   });
 
-  let complaintDeduct = 0;
-  const complaintsThisMonth = data.complaints.filter((c) => c.employeeId === employeeId && monthOf(c.date) === monthStr);
-  complaintsThisMonth.forEach(() => { complaintDeduct += numShiftsInMonth > 0 ? 1 / numShiftsInMonth : CAPS.complaints; });
+  const positiveCount = myReviews.filter(r=>r.type==='positive').length;
+  const negativeCount = myReviews.filter(r=>r.type==='negative').length;
 
-  let safetyDeduct = 0;
-  const safetyThisMonth = [];
-  shiftsInMonth.forEach((s) => {
-    data.safetyIncidents.filter((i) => i.shiftId === s.id).forEach((i) => { safetyDeduct += 1; safetyThisMonth.push(i); });
+  // Positive points (max 5)
+  const positivePoints = Math.min(positiveCount * 0.25, 5);
+
+  // Negative points pool = 2, deduct 0.5 per negative
+  const negativeDeduction = Math.min(negativeCount * 0.5, 2);
+  const negativePoints = 2 - negativeDeduction;
+
+  // Complaints this month
+  const myComplaints = allComplaints.filter(c => {
+    const d = c.timestamp?.toDate ? c.timestamp.toDate() : new Date(c.timestamp||0);
+    return d >= monthStart && c.employeeId === empId;
   });
+  const complaintDeduction = Math.min(myComplaints.length * (2 / shiftCount), 2);
+  const complaintPoints = 2 - complaintDeduction;
 
-  const positive = Math.min(CAPS.positive, posSum);
-  const negative = Math.max(0, CAPS.negative - negDeduct);
-  const complaintsBal = Math.max(0, CAPS.complaints - complaintDeduct);
-  const safety = Math.max(0, CAPS.safety - safetyDeduct);
-  const total = positive + negative + complaintsBal + safety;
+  // Safety deductions - events where employee was present
+  const safetyDeductions = allSafetyEvents.filter(se => {
+    const d = se.timestamp?.toDate ? se.timestamp.toDate() : new Date(se.timestamp||0);
+    return d >= monthStart && se.affectedEmployees?.includes(empId);
+  }).length;
+  const safetyPoints = Math.max(2 - safetyDeductions, 0);
+
+  const total = positivePoints + negativePoints + complaintPoints + safetyPoints;
 
   return {
-    positive, negative, complaintsBal, safety, total,
-    numShiftsInMonth, shiftsInMonth, complaintsThisMonth, safetyThisMonth,
-    ratingsCount: {
-      positive: zoneShiftsInMonth.reduce((acc, s) => acc + data.ratings.filter(r => r.shiftId === s.id && r.type === "positive").length, 0),
-      negative: zoneShiftsInMonth.reduce((acc, s) => acc + data.ratings.filter(r => r.shiftId === s.id && r.type === "negative").length, 0),
-    },
+    total: Math.max(0, Math.min(total, 11)),
+    positivePoints, negativePoints, complaintPoints, safetyPoints,
+    positiveCount, negativeCount, shiftCount, complaintCount: myComplaints.length
   };
 }
-function useLeaderboard(data, monthStr) {
-  return useMemo(() => {
-    if (!data) return [];
-    return data.employees.filter((e) => e.active !== false)
-      .map((e) => ({ employee: e, stats: computeEmployeeStats(data, e.id, monthStr) }))
-      .sort((a, b) => b.stats.total - a.stats.total);
-  }, [data, monthStr]);
+
+// ============ LEADERBOARD ============
+function renderLeaderboard(containerId) {
+  const emps = allEmployees.filter(e=>e.role==='employee'&&e.active);
+  const ranked = emps.map(e=>({...e, pts: calcPoints(e.id)}))
+    .sort((a,b)=>b.pts.total - a.pts.total);
+
+  const container = document.getElementById(containerId);
+  if (!container) return;
+  if (!ranked.length) {
+    container.innerHTML = '<div class="empty"><div class="icon">👩</div><p>لا يوجد موظفات</p></div>';
+    return;
+  }
+  container.innerHTML = ranked.map((e,i)=>{
+    const cls = i===0?'rank-1':i===1?'rank-2':i===2?'rank-3':'';
+    const pct = (e.pts.total/11*100).toFixed(0);
+    return `<div class="lb-row ${cls}" onclick="openEmpProfile('${e.id}')">
+      <div class="rank-badge">${i+1}</div>
+      <div class="lb-info">
+        <div class="lb-name">${e.name}</div>
+        <div class="lb-sub">
+          <span class="badge badge-green">+${e.pts.positiveCount} إيجابي</span>
+          <span class="badge badge-red">-${e.pts.negativeCount} سلبي</span>
+        </div>
+        <div class="progress-wrap"><div class="progress-bar" style="width:${pct}%"></div></div>
+      </div>
+      <div class="lb-points">${e.pts.total.toFixed(2)}<br><span style="font-size:0.7rem;color:var(--text3)">/ 11</span></div>
+    </div>`;
+  }).join('');
 }
 
-/* ---------------- عناصر عامة ---------------- */
-function GlassCard({ children, className = "", style = {} }) {
-  return <div className={`glass-card ${className}`} style={style}>{children}</div>;
-}
-function Btn({ children, onClick, variant = "primary", className = "", disabled }) {
-  const styles = {
-    primary: { background: `linear-gradient(135deg, ${COLORS.brand}, ${COLORS.brandDark})`, color: "white" },
-    ghost: { background: "rgba(255,255,255,0.5)", color: COLORS.ink, border: `1px solid rgba(51,65,92,0.15)` },
-    danger: { background: "rgba(232,141,157,0.18)", color: "#B85468", border: "1px solid rgba(232,141,157,0.4)" },
-    success: { background: "rgba(95,182,160,0.18)", color: "#2F7D67", border: "1px solid rgba(95,182,160,0.4)" },
-  };
-  return (
-    <button onClick={onClick} disabled={disabled} className={`btn-base ${className}`}
-      style={{ ...styles[variant], opacity: disabled ? 0.5 : 1, cursor: disabled ? "not-allowed" : "pointer" }}>
-      {children}
-    </button>
-  );
-}
-function PointsRing({ stats, size = 116 }) {
-  const cats = [
-    { cap: CAPS.positive, val: stats.positive, color: COLORS.gold },
-    { cap: CAPS.negative, val: stats.negative, color: COLORS.coral },
-    { cap: CAPS.complaints, val: stats.complaintsBal, color: COLORS.violet },
-    { cap: CAPS.safety, val: stats.safety, color: COLORS.teal },
-  ];
-  let cur = 0; const stops = [];
-  cats.forEach((c) => {
-    const slice = (c.cap / TOTAL_MAX) * 360;
-    const filled = Math.max(0, Math.min(1, c.val / c.cap)) * slice;
-    stops.push(`${c.color} ${cur}deg`, `${c.color} ${cur + filled}deg`);
-    stops.push(`${COLORS.track} ${cur + filled}deg`, `${COLORS.track} ${cur + slice}deg`);
-    cur += slice;
-  });
-  const bg = `conic-gradient(from -90deg, ${stops.join(", ")})`;
-  const inner = size * 0.72;
-  return (
-    <div style={{ position: "relative", width: size, height: size }}>
-      <div style={{ width: size, height: size, borderRadius: "50%", background: bg }} />
-      <div style={{ position: "absolute", inset: 0, margin: "auto", width: inner, height: inner, borderRadius: "50%",
-        background: COLORS.glassStrong, backdropFilter: "blur(6px)", display: "flex", flexDirection: "column",
-        alignItems: "center", justifyContent: "center", boxShadow: "inset 0 1px 3px rgba(51,65,92,0.12)" }}>
-        <span style={{ fontFamily: "Cairo", fontWeight: 800, fontSize: inner * 0.26, color: COLORS.ink, lineHeight: 1 }}>{fmtNum(stats.total)}</span>
-        <span style={{ fontFamily: "Tajawal", fontSize: inner * 0.12, color: COLORS.inkSoft, marginTop: 2 }}>من {TOTAL_MAX}</span>
-      </div>
-    </div>
-  );
-}
-function LegendDot({ color, label, value, cap }) {
-  return (
-    <div style={{ display: "flex", alignItems: "center", gap: 8, fontFamily: "Tajawal", fontSize: 13.5, color: COLORS.inkSoft }}>
-      <span style={{ width: 9, height: 9, borderRadius: "50%", background: color, flexShrink: 0 }} />
-      <span style={{ flex: 1 }}>{label}</span>
-      <span style={{ fontWeight: 700, color: COLORS.ink }}>{fmtNum(value)}/{cap}</span>
-    </div>
-  );
-}
-function Badge({ children, color }) {
-  return <span style={{ fontFamily: "Tajawal", fontSize: 12, fontWeight: 600, padding: "3px 10px", borderRadius: 999, background: `${color}22`, color }}>{children}</span>;
-}
-function EmptyState({ icon: IconComp, title, hint }) {
-  return (
-    <div style={{ textAlign: "center", padding: "40px 20px", color: COLORS.inkSoft }}>
-      <IconComp size={30} style={{ margin: "0 auto 10px", opacity: 0.5 }} />
-      <div style={{ fontFamily: "Cairo", fontWeight: 700, color: COLORS.ink }}>{title}</div>
-      {hint && <div style={{ fontFamily: "Tajawal", fontSize: 13, marginTop: 4 }}>{hint}</div>}
-    </div>
-  );
+// ============ HERO STATS ============
+function renderHeroStats() {
+  const emps = allEmployees.filter(e=>e.role==='employee');
+  const totalPos = allReviews.filter(r=>r.type==='positive').length;
+  const totalNeg = allReviews.filter(r=>r.type==='negative').length;
+  document.getElementById('hs-employees').textContent = emps.length;
+  document.getElementById('hs-positive').textContent = totalPos;
+  document.getElementById('hs-negative').textContent = totalNeg;
+  document.getElementById('hs-shifts').textContent = allShifts.length;
 }
 
-/* ---------------- اللوحة العامة ---------------- */
-function PublicDashboard({ data }) {
-  const [month, setMonth] = useState(thisMonth());
-  const [selectedEmp, setSelectedEmp] = useState(null);
-  const board = useLeaderboard(data, month);
-  const totalRatings = useMemo(() => {
-    const inMonth = data.shifts.filter((s) => monthOf(s.date) === month).map((s) => s.id);
-    const rs = data.ratings.filter((r) => inMonth.includes(r.shiftId));
-    return { positive: rs.filter((r) => r.type === "positive").length, negative: rs.filter((r) => r.type === "negative").length, shifts: inMonth.length };
-  }, [data, month]);
-  const recentShifts = useMemo(() => [...data.shifts].sort((a, b) => (b.date + b.type).localeCompare(a.date + a.type)).slice(0, 8), [data.shifts]);
-  const branchName = (id) => data.branches.find((b) => b.id === id)?.name || "—";
-  const empName = (id) => data.employees.find((e) => e.id === id)?.name || "—";
-
-  return (
-    <div>
-      <div style={{ display: "flex", flexWrap: "wrap", gap: 14, marginBottom: 22 }}>
-        <StatTile icon={Star} color={COLORS.gold} label="تقييمات إيجابية هذا الشهر" value={totalRatings.positive} />
-        <StatTile icon={ThumbsDown} color={COLORS.coral} label="تقييمات سلبية هذا الشهر" value={totalRatings.negative} />
-        <StatTile icon={Users} color={COLORS.brand} label="عدد الموظفات" value={data.employees.length} />
-        <StatTile icon={ClipboardList} color={COLORS.teal} label="شفتات هذا الشهر" value={totalRatings.shifts} />
-      </div>
-      <div style={{ display: "grid", gridTemplateColumns: "1.3fr 1fr", gap: 18 }} className="responsive-grid">
-        <GlassCard>
-          <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 14, flexWrap: "wrap", gap: 10 }}>
-            <h2 style={{ fontFamily: "Cairo", fontWeight: 800, fontSize: 19, color: COLORS.ink, display: "flex", alignItems: "center", gap: 8 }}>
-              <Trophy size={19} color={COLORS.gold} /> ترتيب الموظفات
-            </h2>
-            <input type="month" value={month} onChange={(e) => setMonth(e.target.value)} className="input-field" style={{ width: 150 }} />
-          </div>
-          {board.length === 0 ? <EmptyState icon={Users} title="لا توجد بيانات بعد" hint="سيظهر الترتيب فور تسجيل الشفتات والتقييمات" /> : (
-            <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
-              {board.map((row, i) => (
-                <button key={row.employee.id} onClick={() => setSelectedEmp(row.employee.id)} className="rank-row"
-                  style={{ borderRight: i < 3 ? `3px solid ${[COLORS.gold, "#B9C2D0", "#C99A6C"][i]}` : "3px solid transparent" }}>
-                  <span style={{ fontFamily: "Cairo", fontWeight: 800, color: COLORS.inkSoft, width: 26, textAlign: "center" }}>{i + 1}</span>
-                  <div style={{ flex: 1, textAlign: "right" }}>
-                    <div style={{ fontFamily: "Tajawal", fontWeight: 700, color: COLORS.ink, fontSize: 14.5 }}>{row.employee.name}</div>
-                    <div style={{ fontFamily: "Tajawal", fontSize: 12, color: COLORS.inkSoft }}>{branchName(row.employee.branchId)}</div>
-                  </div>
-                  <span style={{ fontFamily: "Cairo", fontWeight: 800, color: COLORS.brandDark, fontSize: 17 }}>{fmtNum(row.stats.total)}</span>
-                  <ChevronLeft size={16} color={COLORS.inkSoft} />
-                </button>
-              ))}
-            </div>
-          )}
-        </GlassCard>
-        <GlassCard>
-          <h2 style={{ fontFamily: "Cairo", fontWeight: 800, fontSize: 19, color: COLORS.ink, display: "flex", alignItems: "center", gap: 8, marginBottom: 14 }}>
-            <Clock size={19} color={COLORS.brand} /> سجل الشفتات الأخيرة
-          </h2>
-          {recentShifts.length === 0 ? <EmptyState icon={Clock} title="لا يوجد سجل شفتات" /> : (
-            <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
-              {recentShifts.map((s) => (
-                <div key={s.id} className="shift-log-row">
-                  <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-                    <span style={{ fontFamily: "Tajawal", fontWeight: 700, fontSize: 13.5, color: COLORS.ink }}>{branchName(s.branchId)}</span>
-                    <Badge color={s.type === "evening" ? COLORS.violet : COLORS.teal}>{s.type === "evening" ? "مسائي" : "صباحي"}</Badge>
-                  </div>
-                  <div style={{ fontFamily: "Tajawal", fontSize: 12, color: COLORS.inkSoft, marginTop: 4 }}>{s.date}</div>
-                  <div style={{ fontFamily: "Tajawal", fontSize: 12, color: COLORS.inkSoft, marginTop: 4 }}>منطقة العملاء: {s.customerZone.map(empName).join("، ") || "—"}</div>
-                </div>
-              ))}
-            </div>
-          )}
-        </GlassCard>
-      </div>
-      {selectedEmp && <EmployeeStatsModal data={data} employeeId={selectedEmp} month={month} onClose={() => setSelectedEmp(null)} />}
-    </div>
-  );
+// ============ STATS CARDS ============
+function renderStatsCards() {
+  const emps = allEmployees.filter(e=>e.role==='employee');
+  const pts = emps.map(e=>calcPoints(e.id).total);
+  const avg = pts.length ? (pts.reduce((a,b)=>a+b,0)/pts.length).toFixed(2) : 0;
+  const max = pts.length ? Math.max(...pts).toFixed(2) : 0;
+  document.getElementById('stats-cards').innerHTML = `
+    <div class="card"><div class="card-icon">📊</div><div class="card-val">${avg}</div><div class="card-lbl">متوسط النقاط</div></div>
+    <div class="card"><div class="card-icon">🏆</div><div class="card-val">${max}</div><div class="card-lbl">أعلى نقطة</div></div>
+    <div class="card"><div class="card-icon">⭐</div><div class="card-val">${allReviews.filter(r=>r.type==='positive').length}</div><div class="card-lbl">تقييم إيجابي</div></div>
+    <div class="card"><div class="card-icon">📋</div><div class="card-val">${allComplaints.length}</div><div class="card-lbl">إجمالي الشكاوى</div></div>
+    <div class="card"><div class="card-icon">📅</div><div class="card-val">${allShifts.length}</div><div class="card-lbl">إجمالي الشفتات</div></div>
+    <div class="card"><div class="card-icon">🛡️</div><div class="card-val">${allSafetyEvents.length}</div><div class="card-lbl">أحداث السلامة</div></div>
+  `;
 }
-function StatTile({ icon: IconComp, color, label, value }) {
-  return (
-    <GlassCard className="stat-tile">
-      <div style={{ width: 40, height: 40, borderRadius: 12, background: `${color}20`, display: "flex", alignItems: "center", justifyContent: "center" }}>
-        <IconComp size={19} color={color} />
-      </div>
+
+// ============ EMPLOYEE PROFILE MODAL ============
+window.openEmpProfile = function(empId) {
+  const emp = allEmployees.find(e=>e.id===empId);
+  if (!emp) return;
+  const pts = calcPoints(empId);
+  const pct = (pts.total/11*100).toFixed(0);
+
+  const recentReviews = allReviews.filter(r=>r.employeeId===empId).slice(0,10);
+  const myShifts = allShifts.filter(s=>s.cxEmployees?.includes(empId)||s.otherEmployees?.includes(empId)).slice(0,5);
+
+  openModal(`
+    <div class="emp-header" style="margin-bottom:16px">
+      <div class="emp-avatar">${emp.name[0]}</div>
       <div>
-        <div style={{ fontFamily: "Cairo", fontWeight: 800, fontSize: 22, color: COLORS.ink }}>{value}</div>
-        <div style={{ fontFamily: "Tajawal", fontSize: 12.5, color: COLORS.inkSoft }}>{label}</div>
-      </div>
-    </GlassCard>
-  );
-}
-function EmployeeStatsModal({ data, employeeId, month, onClose }) {
-  const emp = data.employees.find((e) => e.id === employeeId);
-  const stats = computeEmployeeStats(data, employeeId, month);
-  if (!emp) return null;
-  return (
-    <div className="modal-overlay" onClick={onClose}>
-      <div className="modal-panel" onClick={(e) => e.stopPropagation()}>
-        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start" }}>
-          <div>
-            <h3 style={{ fontFamily: "Cairo", fontWeight: 800, fontSize: 20, color: COLORS.ink }}>{emp.name}</h3>
-            <div style={{ fontFamily: "Tajawal", fontSize: 13, color: COLORS.inkSoft }}>{data.branches.find(b => b.id === emp.branchId)?.name}</div>
-          </div>
-          <button onClick={onClose} className="icon-btn"><X size={18} /></button>
-        </div>
-        <div style={{ display: "flex", gap: 20, alignItems: "center", marginTop: 18, flexWrap: "wrap" }}>
-          <PointsRing stats={stats} />
-          <div style={{ flex: 1, minWidth: 200, display: "flex", flexDirection: "column", gap: 9 }}>
-            <LegendDot color={COLORS.gold} label="رصيد التقييمات الإيجابية" value={stats.positive} cap={CAPS.positive} />
-            <LegendDot color={COLORS.coral} label="رصيد التقييمات السلبية" value={stats.negative} cap={CAPS.negative} />
-            <LegendDot color={COLORS.violet} label="رصيد الشكاوى" value={stats.complaintsBal} cap={CAPS.complaints} />
-            <LegendDot color={COLORS.teal} label="رصيد السلامة" value={stats.safety} cap={CAPS.safety} />
-          </div>
-        </div>
-        <div style={{ display: "flex", gap: 10, marginTop: 18, flexWrap: "wrap" }}>
-          <MiniStat label="تقييمات إيجابية" value={stats.ratingsCount.positive} />
-          <MiniStat label="تقييمات سلبية" value={stats.ratingsCount.negative} />
-          <MiniStat label="شكاوى" value={stats.complaintsThisMonth.length} />
-          <MiniStat label="حوادث سلامة" value={stats.safetyThisMonth.length} />
-          <MiniStat label="عدد الشفتات" value={stats.numShiftsInMonth} />
+        <div class="emp-name">${emp.name}</div>
+        <div class="emp-meta">
+          <span class="badge badge-blue">موظفة</span>
+          <span class="badge badge-green">${pts.shiftCount} شفت</span>
         </div>
       </div>
     </div>
-  );
-}
-function MiniStat({ label, value }) {
-  return (
-    <div style={{ background: "rgba(255,255,255,0.55)", borderRadius: 12, padding: "8px 14px", textAlign: "center", minWidth: 90 }}>
-      <div style={{ fontFamily: "Cairo", fontWeight: 800, fontSize: 16, color: COLORS.ink }}>{value}</div>
-      <div style={{ fontFamily: "Tajawal", fontSize: 11.5, color: COLORS.inkSoft }}>{label}</div>
+    <div class="gauge-wrap">
+      <div class="gauge-val">${pts.total.toFixed(2)}</div>
+      <div class="gauge-max">من 11 نقطة</div>
+      <div class="gauge-bar"><div class="gauge-fill" style="width:${pct}%"></div></div>
     </div>
-  );
+    <div class="pts-breakdown">
+      <div class="pts-card pts-green"><div class="val">${pts.positivePoints.toFixed(2)}</div><div class="lbl">نقاط إيجابية (5)</div></div>
+      <div class="pts-card pts-red"><div class="val">${pts.negativePoints.toFixed(2)}</div><div class="lbl">رصيد سلبي (2)</div></div>
+      <div class="pts-card pts-blue"><div class="val">${pts.complaintPoints.toFixed(2)}</div><div class="lbl">رصيد شكاوى (2)</div></div>
+      <div class="pts-card pts-gold"><div class="val">${pts.safetyPoints.toFixed(2)}</div><div class="lbl">رصيد سلامة (2)</div></div>
+    </div>
+    <hr class="divider">
+    <div class="section-title" style="font-size:1rem">⭐ آخر التقييمات</div>
+    ${recentReviews.length ? recentReviews.map(r=>`
+      <div style="display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--border)">
+        <span class="badge ${r.type==='positive'?'badge-green':'badge-red'}">${r.type==='positive'?'إيجابي':'سلبي'}</span>
+        <span style="font-size:0.8rem;color:var(--text2)">${r.note||'—'}</span>
+        <span style="margin-right:auto;font-size:0.75rem;color:var(--text3)">${fmtDate(r.timestamp)}</span>
+      </div>`).join('') : '<div class="empty" style="padding:20px"><p>لا يوجد تقييمات</p></div>'}
+    <hr class="divider">
+    <div class="section-title" style="font-size:1rem">📅 آخر الشفتات</div>
+    ${myShifts.length ? myShifts.map(s=>`
+      <div class="shift-item ${s.type||'evening'}">
+        <div>
+          <div class="shift-type">${s.type==='morning'?'☀️ صباحي':'🌙 مسائي'}</div>
+          <div class="shift-date">${fmtDate(s.date)}</div>
+        </div>
+        <div class="shift-zone">
+          ${s.cxEmployees?.includes(empId)?'<span class="badge badge-green">تجربة العميل</span>':'<span class="badge badge-blue">منطقة أخرى</span>'}
+        </div>
+      </div>`).join('') : '<div class="empty" style="padding:20px"><p>لا يوجد شفتات</p></div>'}
+  `);
 }
 
-/* ---------------- تسجيل الدخول ---------------- */
-function LoginScreen({ data, onLogin, onBack }) {
-  const [role, setRole] = useState(null);
-  const [pw, setPw] = useState("");
-  const [selectedId, setSelectedId] = useState("");
-  const [err, setErr] = useState("");
-  const submit = () => {
-    setErr("");
-    if (role === "admin") {
-      if (pw === data.admin.password) onLogin({ role: "admin", name: "مسؤول الصيانة" }); else setErr("كلمة المرور غير صحيحة");
-    } else if (role === "manager") {
-      const m = data.managers.find((x) => x.id === selectedId);
-      if (m && m.password === pw) onLogin({ role: "manager", id: m.id, name: m.name, branchId: m.branchId }); else setErr("بيانات الدخول غير صحيحة");
-    } else if (role === "employee") {
-      const e = data.employees.find((x) => x.id === selectedId);
-      if (e && e.password === pw) onLogin({ role: "employee", id: e.id, name: e.name, branchId: e.branchId }); else setErr("بيانات الدخول غير صحيحة");
+// ============ LOGIN ============
+window.setLoginRole = function(role, btn) {
+  loginRole = role;
+  document.querySelectorAll('.role-tab').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+}
+
+window.doLogin = async function() {
+  const user = document.getElementById('login-user').value.trim();
+  const pass = document.getElementById('login-pass').value.trim();
+  if (!user||!pass) return toast('أدخلي اسم المستخدم وكلمة المرور','error');
+
+  if (loginRole === 'admin') {
+    const cfg = await getDoc(doc(db,'system','config'));
+    const d = cfg.data()||{};
+    if (user===d.adminUser && pass===d.adminPass) {
+      currentUser = {name:'مسؤول النظام',role:'admin'};
+      await loadAll();
+      showView('view-admin');
+      renderAdminDashboard();
+      toast('مرحباً بك يا مسؤول النظام 🔧','info');
+      return;
     }
-  };
-  if (!role) {
-    return (
-      <div style={{ maxWidth: 440, margin: "40px auto" }}>
-        <GlassCard>
-          <h2 style={{ fontFamily: "Cairo", fontWeight: 800, fontSize: 20, color: COLORS.ink, marginBottom: 18, textAlign: "center" }}>تسجيل الدخول</h2>
-          <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
-            <RoleBtn icon={Building2} label="مديرة الفرع" onClick={() => setRole("manager")} />
-            <RoleBtn icon={UserCog} label="موظفة" onClick={() => setRole("employee")} />
-          </div>
-          <div style={{ textAlign: "center", marginTop: 18 }}>
-            <button onClick={() => setRole("admin")} style={{ fontFamily: "Tajawal", fontSize: 12.5, color: COLORS.inkSoft, textDecoration: "underline", background: "none", border: "none", cursor: "pointer" }}>دخول مسؤول الصيانة</button>
-          </div>
-          <div style={{ textAlign: "center", marginTop: 14 }}>
-            <button onClick={onBack} style={{ fontFamily: "Tajawal", fontSize: 13, color: COLORS.brandDark, background: "none", border: "none", cursor: "pointer" }}>العودة للوحة العامة</button>
-          </div>
-        </GlassCard>
-      </div>
-    );
+    return toast('بيانات خاطئة','error');
   }
-  const list = role === "manager" ? data.managers : role === "employee" ? data.employees : [];
-  return (
-    <div style={{ maxWidth: 440, margin: "40px auto" }}>
-      <GlassCard>
-        <button onClick={() => { setRole(null); setErr(""); setPw(""); setSelectedId(""); }} style={{ background: "none", border: "none", color: COLORS.inkSoft, cursor: "pointer", display: "flex", alignItems: "center", gap: 4, fontFamily: "Tajawal", fontSize: 13, marginBottom: 10 }}>
-          <ArrowRight size={15} /> رجوع
-        </button>
-        <h2 style={{ fontFamily: "Cairo", fontWeight: 800, fontSize: 19, color: COLORS.ink, marginBottom: 16 }}>
-          {role === "admin" ? "مسؤول الصيانة" : role === "manager" ? "دخول مديرة الفرع" : "دخول موظفة"}
-        </h2>
-        {role !== "admin" && (
-          <select className="input-field" value={selectedId} onChange={(e) => setSelectedId(e.target.value)} style={{ marginBottom: 10, width: "100%" }}>
-            <option value="">اختر الاسم</option>
-            {list.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
-          </select>
-        )}
-        <input type="password" placeholder="كلمة المرور" value={pw} onChange={(e) => setPw(e.target.value)} className="input-field" style={{ width: "100%", marginBottom: 12 }} onKeyDown={(e) => e.key === "Enter" && submit()} />
-        {err && <div style={{ color: "#B85468", fontFamily: "Tajawal", fontSize: 12.5, marginBottom: 10 }}>{err}</div>}
-        <Btn onClick={submit} className="full-w"><LogIn size={16} /> دخول</Btn>
-      </GlassCard>
-    </div>
-  );
-}
-function RoleBtn({ icon: IconComp, label, onClick }) {
-  return (
-    <button onClick={onClick} className="role-btn">
-      <IconComp size={19} color={COLORS.brandDark} />
-      <span>{label}</span>
-      <ChevronLeft size={16} style={{ marginRight: "auto" }} color={COLORS.inkSoft} />
-    </button>
-  );
+
+  const snap = await getDocs(query(collection(db,'employees'),where('username','==',user)));
+  if (snap.empty) return toast('المستخدم غير موجود','error');
+  const empDoc = snap.docs[0];
+  const emp = {id:empDoc.id,...empDoc.data()};
+  if (emp.password !== pass) return toast('كلمة المرور غير صحيحة','error');
+
+  currentUser = emp;
+  await loadAll();
+
+  if (emp.role==='manager' || loginRole==='manager') {
+    showView('view-manager');
+    loadShiftForm();
+    renderMgrEmployees();
+    renderMgrReports();
+    toast(`مرحباً ${emp.name} 👩‍💼`,'info');
+  } else {
+    showView('view-employee');
+    document.getElementById('emp-nav-name').textContent = emp.name;
+    renderEmpDashboard();
+    toast(`مرحباً ${emp.name} ⭐`,'info');
+  }
 }
 
-/* ---------------- تبويبات مشتركة ---------------- */
-function Tabs({ tabs, active, onChange }) {
-  return (
-    <div className="tabs-row">
-      {tabs.map((t) => (
-        <button key={t.key} onClick={() => onChange(t.key)} className={`tab-btn ${active === t.key ? "tab-active" : ""}`}>
-          {t.icon && <t.icon size={15} />} {t.label}
-        </button>
-      ))}
-    </div>
-  );
+window.doLogout = function() {
+  currentUser = null;
+  document.getElementById('login-user').value='';
+  document.getElementById('login-pass').value='';
+  showView('view-public');
+  toast('تم تسجيل الخروج بنجاح','info');
 }
-function isWithinShiftAssignWindow() { const n = new Date(); const h = n.getHours() + n.getMinutes() / 60; return h >= 18 && h < 19; }
-function isWithinLateRatingWindow() { const n = new Date(); const h = n.getHours() + n.getMinutes() / 60; return h < 7; }
 
-/* ---------------- لوحة مسؤول الصيانة ---------------- */
-function AdminPanel({ data, mutate, onLogout }) {
-  const [tab, setTab] = useState("overview");
-  const month = thisMonth();
-  const board = useLeaderboard(data, month);
-  const addBranch = (name) => mutate((d) => ({ ...d, branches: [...d.branches, { id: uid(), name }] }));
-  const addManager = (name, branchId, password) => mutate((d) => ({ ...d, managers: [...d.managers, { id: uid(), name, branchId, password }] }));
-  const addEmployee = (name, branchId, password) => mutate((d) => ({ ...d, employees: [...d.employees, { id: uid(), name, branchId, password, active: true }] }));
-  const toggleEmployeeActive = (id) => mutate((d) => ({ ...d, employees: d.employees.map(e => e.id === id ? { ...e, active: !(e.active !== false) } : e) }));
-  const resolveObjection = (id, status, note) => mutate((d) => ({
-    ...d, objections: d.objections.map((o) => o.id === id ? { ...o, status, managerNote: note } : o),
-    shifts: status === "approved" ? d.shifts.map((s) => {
-      const obj = d.objections.find((o) => o.id === id);
-      if (!obj || s.id !== obj.shiftId) return s;
-      return { ...s, customerZone: s.customerZone.filter(x => x !== obj.employeeId), otherZone: s.otherZone.filter(x => x !== obj.employeeId) };
-    }) : d.shifts,
-  }));
-  const resolveSabotage = (id, status, note) => mutate((d) => ({ ...d, sabotageReports: d.sabotageReports.map((r) => r.id === id ? { ...r, status, managerNote: note } : r) }));
-  const changeAdminPw = (pw) => mutate((d) => ({ ...d, admin: { ...d.admin, password: pw } }));
-  return (
+// ============ EMPLOYEE DASHBOARD ============
+function renderEmpDashboard() {
+  const emp = currentUser;
+  const pts = calcPoints(emp.id);
+  const pct = (pts.total/11*100).toFixed(0);
+
+  document.getElementById('emp-profile-header').innerHTML = `
+    <div class="emp-avatar">${emp.name[0]}</div>
     <div>
-      <PanelHeader title="لوحة مسؤول الصيانة" subtitle="صلاحية كاملة على النظام" onLogout={onLogout} icon={ShieldCheck} />
-      <Tabs active={tab} onChange={setTab} tabs={[
-        { key: "overview", label: "نظرة عامة", icon: Trophy },
-        { key: "branches", label: "الفروع", icon: Building2 },
-        { key: "employees", label: "الموظفات", icon: Users },
-        { key: "managers", label: "المديرات", icon: UserCog },
-        { key: "shifts", label: "الشفتات والتقييمات", icon: ClipboardList },
-        { key: "reports", label: "الاعتراضات والبلاغات", icon: ShieldAlert },
-        { key: "settings", label: "الإعدادات", icon: LogIn },
-      ]} />
-      {tab === "overview" && <OverviewTab data={data} board={board} />}
-      {tab === "branches" && <BranchesTab data={data} addBranch={addBranch} />}
-      {tab === "employees" && <EmployeesTab data={data} addEmployee={addEmployee} toggleEmployeeActive={toggleEmployeeActive} canManageAll />}
-      {tab === "managers" && <ManagersTab data={data} addManager={addManager} />}
-      {tab === "shifts" && <ShiftsAdminTab data={data} mutate={mutate} allBranches />}
-      {tab === "reports" && <ReportsTab data={data} resolveObjection={resolveObjection} resolveSabotage={resolveSabotage} />}
-      {tab === "settings" && <SettingsTab data={data} changeAdminPw={changeAdminPw} />}
+      <div class="emp-name">${emp.name}</div>
+      <div class="emp-meta">
+        <span class="badge badge-blue">موظفة</span>
+        <span class="badge badge-green">${pts.shiftCount} شفت هذا الشهر</span>
+        <span class="chip online">نشطة</span>
+      </div>
     </div>
-  );
-}
-function PanelHeader({ title, subtitle, onLogout, icon: IconComp }) {
-  return (
-    <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 18, flexWrap: "wrap", gap: 10 }}>
-      <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
-        <div style={{ width: 42, height: 42, borderRadius: 12, background: `${COLORS.brand}20`, display: "flex", alignItems: "center", justifyContent: "center" }}>
-          <IconComp size={20} color={COLORS.brandDark} />
-        </div>
-        <div>
-          <h2 style={{ fontFamily: "Cairo", fontWeight: 800, fontSize: 19, color: COLORS.ink }}>{title}</h2>
-          <div style={{ fontFamily: "Tajawal", fontSize: 12.5, color: COLORS.inkSoft }}>{subtitle}</div>
-        </div>
-      </div>
-      <Btn variant="ghost" onClick={onLogout}><LogOut size={15} /> تسجيل الخروج</Btn>
+  `;
+
+  document.getElementById('emp-gauge').innerHTML = `
+    <div class="gauge-val">${pts.total.toFixed(2)}</div>
+    <div class="gauge-max">/ 11 نقطة</div>
+    <div class="gauge-bar" style="max-width:400px;margin:12px auto">
+      <div class="gauge-fill" style="width:${pct}%"></div>
     </div>
-  );
-}
-function OverviewTab({ data, board }) {
-  return (
-    <GlassCard>
-      <h3 style={{ fontFamily: "Cairo", fontWeight: 800, color: COLORS.ink, marginBottom: 14 }}>ترتيب الموظفات هذا الشهر</h3>
-      {board.length === 0 ? <EmptyState icon={Users} title="لا توجد بيانات بعد" /> : (
-        <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
-          {board.map((row, i) => (
-            <div key={row.employee.id} className="rank-row" style={{ cursor: "default" }}>
-              <span style={{ fontFamily: "Cairo", fontWeight: 800, color: COLORS.inkSoft, width: 26, textAlign: "center" }}>{i + 1}</span>
-              <div style={{ flex: 1 }}><div style={{ fontFamily: "Tajawal", fontWeight: 700, color: COLORS.ink, fontSize: 14 }}>{row.employee.name}</div></div>
-              <span style={{ fontFamily: "Cairo", fontWeight: 800, color: COLORS.brandDark }}>{fmtNum(row.stats.total)}</span>
-            </div>
-          ))}
-        </div>
-      )}
-    </GlassCard>
-  );
-}
-function BranchesTab({ data, addBranch }) {
-  const [name, setName] = useState("");
-  return (
-    <GlassCard>
-      <h3 style={{ fontFamily: "Cairo", fontWeight: 800, color: COLORS.ink, marginBottom: 14 }}>الفروع</h3>
-      <div style={{ display: "flex", gap: 8, marginBottom: 16, flexWrap: "wrap" }}>
-        <input className="input-field" placeholder="اسم الفرع الجديد" value={name} onChange={(e) => setName(e.target.value)} style={{ flex: 1, minWidth: 180 }} />
-        <Btn onClick={() => { if (name.trim()) { addBranch(name.trim()); setName(""); } }}><Plus size={15} /> إضافة</Btn>
-      </div>
-      <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
-        {data.branches.map((b) => (
-          <div key={b.id} className="list-row"><Building2 size={16} color={COLORS.brandDark} /><span style={{ fontFamily: "Tajawal", fontWeight: 600, color: COLORS.ink }}>{b.name}</span></div>
-        ))}
-      </div>
-    </GlassCard>
-  );
-}
-function EmployeesTab({ data, addEmployee, toggleEmployeeActive, canManageAll, restrictBranchId }) {
-  const [name, setName] = useState("");
-  const [branchId, setBranchId] = useState(restrictBranchId || data.branches[0]?.id || "");
-  const [pw, setPw] = useState("1234");
-  const list = restrictBranchId ? data.employees.filter((e) => e.branchId === restrictBranchId) : data.employees;
-  return (
-    <GlassCard>
-      <h3 style={{ fontFamily: "Cairo", fontWeight: 800, color: COLORS.ink, marginBottom: 14 }}>الموظفات</h3>
-      {canManageAll && (
-        <div style={{ display: "flex", gap: 8, marginBottom: 16, flexWrap: "wrap" }}>
-          <input className="input-field" placeholder="اسم الموظفة" value={name} onChange={(e) => setName(e.target.value)} style={{ flex: 1, minWidth: 140 }} />
-          <select className="input-field" value={branchId} onChange={(e) => setBranchId(e.target.value)}>
-            {data.branches.map((b) => <option key={b.id} value={b.id}>{b.name}</option>)}
-          </select>
-          <input className="input-field" placeholder="كلمة المرور" value={pw} onChange={(e) => setPw(e.target.value)} style={{ width: 120 }} />
-          <Btn onClick={() => { if (name.trim() && branchId) { addEmployee(name.trim(), branchId, pw || "1234"); setName(""); } }}><Plus size={15} /> إضافة</Btn>
-        </div>
-      )}
-      <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
-        {list.length === 0 && <EmptyState icon={Users} title="لا يوجد موظفات مسجلات" />}
-        {list.map((e) => (
-          <div key={e.id} className="list-row">
-            <span style={{ fontFamily: "Tajawal", fontWeight: 700, color: COLORS.ink, flex: 1 }}>{e.name}</span>
-            <span style={{ fontFamily: "Tajawal", fontSize: 12, color: COLORS.inkSoft }}>{data.branches.find(b => b.id === e.branchId)?.name}</span>
-            {canManageAll && <Badge color={e.active !== false ? COLORS.teal : COLORS.coral}>{e.active !== false ? "نشطة" : "موقوفة"}</Badge>}
-            {canManageAll && <button onClick={() => toggleEmployeeActive(e.id)} className="icon-btn" title="تفعيل/إيقاف">{e.active !== false ? <X size={14} /> : <Check size={14} />}</button>}
+  `;
+
+  document.getElementById('emp-pts-breakdown').innerHTML = `
+    <div class="pts-card pts-green"><div class="val">${pts.positivePoints.toFixed(2)}</div><div class="lbl">تقييمات إيجابية<br><small style="color:var(--text3)">${pts.positiveCount} تقييم × 0.25</small></div></div>
+    <div class="pts-card pts-red"><div class="val">${pts.negativePoints.toFixed(2)}</div><div class="lbl">رصيد سلبي<br><small style="color:var(--text3)">${pts.negativeCount} سلبي × 0.5-</small></div></div>
+    <div class="pts-card pts-blue"><div class="val">${pts.complaintPoints.toFixed(2)}</div><div class="lbl">رصيد الشكاوى<br><small style="color:var(--text3)">${pts.complaintCount} شكوى</small></div></div>
+    <div class="pts-card pts-gold"><div class="val">${pts.safetyPoints.toFixed(2)}</div><div class="lbl">رصيد السلامة</div></div>
+  `;
+
+  const reviews = allReviews.filter(r=>r.employeeId===emp.id).slice(0,8);
+  document.getElementById('emp-reviews-list').innerHTML = reviews.length
+    ? reviews.map(r=>`
+        <div style="display:flex;align-items:center;gap:10px;padding:10px;background:var(--card);border-radius:10px;margin-bottom:8px">
+          <span class="badge ${r.type==='positive'?'badge-green':'badge-red'}">${r.type==='positive'?'⬆️ إيجابي':'⬇️ سلبي'}</span>
+          <span style="flex:1;font-size:0.85rem">${r.note||'بدون ملاحظة'}</span>
+          <span style="font-size:0.75rem;color:var(--text3)">${fmtDate(r.timestamp)}</span>
+        </div>`).join('')
+    : '<div class="empty"><div class="icon">⭐</div><p>لا يوجد تقييمات بعد</p></div>';
+
+  // Shifts
+  const myShifts = allShifts.filter(s=>s.cxEmployees?.includes(emp.id)||s.otherEmployees?.includes(emp.id));
+  document.getElementById('emp-shift-log').innerHTML = myShifts.length
+    ? myShifts.map(s=>`
+        <div class="shift-item ${s.type||'evening'}">
+          <div>
+            <div class="shift-type">${s.type==='morning'?'☀️ صباحي':'🌙 مسائي'}</div>
+            <div class="shift-date">${fmtDate(s.date)}</div>
           </div>
-        ))}
-      </div>
-    </GlassCard>
-  );
-}
-function ManagersTab({ data, addManager }) {
-  const [name, setName] = useState("");
-  const [branchId, setBranchId] = useState(data.branches[0]?.id || "");
-  const [pw, setPw] = useState("1234");
-  return (
-    <GlassCard>
-      <h3 style={{ fontFamily: "Cairo", fontWeight: 800, color: COLORS.ink, marginBottom: 14 }}>مديرات الفروع</h3>
-      <div style={{ display: "flex", gap: 8, marginBottom: 16, flexWrap: "wrap" }}>
-        <input className="input-field" placeholder="اسم المديرة" value={name} onChange={(e) => setName(e.target.value)} style={{ flex: 1, minWidth: 140 }} />
-        <select className="input-field" value={branchId} onChange={(e) => setBranchId(e.target.value)}>
-          {data.branches.map((b) => <option key={b.id} value={b.id}>{b.name}</option>)}
-        </select>
-        <input className="input-field" placeholder="كلمة المرور" value={pw} onChange={(e) => setPw(e.target.value)} style={{ width: 120 }} />
-        <Btn onClick={() => { if (name.trim() && branchId) { addManager(name.trim(), branchId, pw || "1234"); setName(""); } }}><Plus size={15} /> إضافة</Btn>
-      </div>
-      <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
-        {data.managers.length === 0 && <EmptyState icon={UserCog} title="لا يوجد مديرات مسجلات" />}
-        {data.managers.map((m) => (
-          <div key={m.id} className="list-row">
-            <span style={{ fontFamily: "Tajawal", fontWeight: 700, color: COLORS.ink, flex: 1 }}>{m.name}</span>
-            <span style={{ fontFamily: "Tajawal", fontSize: 12, color: COLORS.inkSoft }}>{data.branches.find(b => b.id === m.branchId)?.name}</span>
-          </div>
-        ))}
-      </div>
-    </GlassCard>
-  );
-}
-function ShiftsAdminTab({ data, mutate, restrictBranchId }) {
-  const [selectedShift, setSelectedShift] = useState(null);
-  const addRating = (shiftId, type) => mutate((d) => ({ ...d, ratings: [...d.ratings, { id: uid(), shiftId, type, ts: Date.now() }] }));
-  const removeLastRating = (shiftId, type) => mutate((d) => {
-    const idx = [...d.ratings].reverse().findIndex(r => r.shiftId === shiftId && r.type === type);
-    if (idx === -1) return d;
-    const realIdx = d.ratings.length - 1 - idx;
-    return { ...d, ratings: d.ratings.filter((_, i) => i !== realIdx) };
-  });
-  const addComplaint = (shiftId, employeeId) => mutate((d) => {
-    const s = d.shifts.find(x => x.id === shiftId);
-    return { ...d, complaints: [...d.complaints, { id: uid(), shiftId, employeeId, date: s.date }] };
-  });
-  const addSafety = (shiftId, description) => mutate((d) => {
-    const s = d.shifts.find(x => x.id === shiftId);
-    return { ...d, safetyIncidents: [...d.safetyIncidents, { id: uid(), shiftId, date: s.date, description }] };
-  });
-  const shifts = [...data.shifts].filter((s) => !restrictBranchId || s.branchId === restrictBranchId).sort((a, b) => (b.date + b.type).localeCompare(a.date + a.type));
-  return (
-    <GlassCard>
-      <h3 style={{ fontFamily: "Cairo", fontWeight: 800, color: COLORS.ink, marginBottom: 6 }}>الشفتات والتقييمات</h3>
-      <p style={{ fontFamily: "Tajawal", fontSize: 12.5, color: COLORS.inkSoft, marginBottom: 14 }}>
-        يمكن تسجيل تقييمات الشفت المسائي حتى الساعة 7:00 صباحاً في اليوم التالي.
-        {isWithinLateRatingWindow() && <span style={{ color: COLORS.brandDark, fontWeight: 700 }}> — نافذة التسجيل المتأخر مفتوحة الآن.</span>}
-      </p>
-      {shifts.length === 0 ? <EmptyState icon={ClipboardList} title="لا توجد شفتات مسجلة بعد" /> : (
-        <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
-          {shifts.map((s) => (
-            <div key={s.id}>
-              <button onClick={() => setSelectedShift(selectedShift === s.id ? null : s.id)} className="list-row" style={{ width: "100%", textAlign: "right", cursor: "pointer" }}>
-                <Badge color={s.type === "evening" ? COLORS.violet : COLORS.teal}>{s.type === "evening" ? "مسائي" : "صباحي"}</Badge>
-                <span style={{ fontFamily: "Tajawal", fontWeight: 700, color: COLORS.ink, flex: 1 }}>{s.date} — {data.branches.find(b => b.id === s.branchId)?.name}</span>
-                <span style={{ fontFamily: "Tajawal", fontSize: 12, color: COLORS.inkSoft }}>منطقة العملاء: {s.customerZone.length} | مناطق أخرى: {s.otherZone.length}</span>
-                <ChevronLeft size={15} color={COLORS.inkSoft} />
-              </button>
-              {selectedShift === s.id && (
-                <div className="shift-expand">
-                  <div style={{ display: "flex", gap: 20, flexWrap: "wrap" }}>
-                    <div><div className="mini-label">منطقة تجربة العميل</div><div style={{ fontFamily: "Tajawal", fontSize: 13, color: COLORS.ink }}>{s.customerZone.map(id => data.employees.find(e => e.id === id)?.name).join("، ") || "—"}</div></div>
-                    <div><div className="mini-label">مناطق أخرى</div><div style={{ fontFamily: "Tajawal", fontSize: 13, color: COLORS.ink }}>{s.otherZone.map(id => data.employees.find(e => e.id === id)?.name).join("، ") || "—"}</div></div>
-                  </div>
-                  <div style={{ display: "flex", gap: 8, marginTop: 14, flexWrap: "wrap" }}>
-                    <Btn variant="success" onClick={() => addRating(s.id, "positive")}><Star size={14} /> تقييم إيجابي</Btn>
-                    <Btn variant="danger" onClick={() => addRating(s.id, "negative")}><ThumbsDown size={14} /> تقييم سلبي</Btn>
-                    <Btn variant="ghost" onClick={() => removeLastRating(s.id, "positive")}>تراجع عن آخر إيجابي</Btn>
-                    <Btn variant="ghost" onClick={() => removeLastRating(s.id, "negative")}>تراجع عن آخر سلبي</Btn>
-                  </div>
-                  <div style={{ fontFamily: "Tajawal", fontSize: 12, color: COLORS.inkSoft, marginTop: 8 }}>
-                    إيجابي مسجل: {data.ratings.filter(r => r.shiftId === s.id && r.type === "positive").length} | سلبي مسجل: {data.ratings.filter(r => r.shiftId === s.id && r.type === "negative").length}
-                  </div>
-                  <ComplaintAdder employees={[...s.customerZone, ...s.otherZone].map(id => data.employees.find(e => e.id === id)).filter(Boolean)} onAdd={(empId) => addComplaint(s.id, empId)} />
-                  <SafetyAdder onAdd={(desc) => addSafety(s.id, desc)} />
-                </div>
-              )}
-            </div>
-          ))}
-        </div>
-      )}
-    </GlassCard>
-  );
-}
-function ComplaintAdder({ employees, onAdd }) {
-  const [empId, setEmpId] = useState("");
-  return (
-    <div style={{ marginTop: 14, paddingTop: 12, borderTop: "1px solid rgba(51,65,92,0.08)" }}>
-      <div className="mini-label" style={{ marginBottom: 6 }}>تسجيل شكوى على موظفة</div>
-      <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
-        <select className="input-field" value={empId} onChange={(e) => setEmpId(e.target.value)}>
-          <option value="">اختر الموظفة</option>
-          {employees.map((e) => <option key={e.id} value={e.id}>{e.name}</option>)}
-        </select>
-        <Btn variant="danger" onClick={() => { if (empId) { onAdd(empId); setEmpId(""); } }}><MessageSquareWarning size={14} /> تسجيل شكوى</Btn>
-      </div>
-    </div>
-  );
-}
-function SafetyAdder({ onAdd }) {
-  const [desc, setDesc] = useState("");
-  return (
-    <div style={{ marginTop: 14, paddingTop: 12, borderTop: "1px solid rgba(51,65,92,0.08)" }}>
-      <div className="mini-label" style={{ marginBottom: 6 }}>تسجيل حادثة سلامة (تخصم من كل الحاضرات في الشفت)</div>
-      <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
-        <input className="input-field" placeholder="وصف مختصر (اختياري)" value={desc} onChange={(e) => setDesc(e.target.value)} style={{ flex: 1, minWidth: 160 }} />
-        <Btn variant="danger" onClick={() => { onAdd(desc.trim()); setDesc(""); }}><ShieldAlert size={14} /> تسجيل حادثة</Btn>
-      </div>
-    </div>
-  );
-}
-function ReportsTab({ data, resolveObjection, resolveSabotage }) {
-  const empName = (id) => data.employees.find((e) => e.id === id)?.name || "—";
-  return (
-    <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
-      <GlassCard>
-        <h3 style={{ fontFamily: "Cairo", fontWeight: 800, color: COLORS.ink, marginBottom: 14 }}>اعتراضات تسجيل الشفت</h3>
-        {data.objections.length === 0 ? <EmptyState icon={AlertTriangle} title="لا توجد اعتراضات" /> : (
-          <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
-            {[...data.objections].reverse().map((o) => (
-              <div key={o.id} className="report-card">
-                <div style={{ display: "flex", justifyContent: "space-between", flexWrap: "wrap", gap: 6 }}>
-                  <span style={{ fontFamily: "Tajawal", fontWeight: 700, color: COLORS.ink }}>{empName(o.employeeId)}</span>
-                  <Badge color={o.status === "pending" ? COLORS.gold : o.status === "approved" ? COLORS.teal : COLORS.coral}>{o.status === "pending" ? "قيد المراجعة" : o.status === "approved" ? "تمت الموافقة" : "مرفوض"}</Badge>
-                </div>
-                <div style={{ fontFamily: "Tajawal", fontSize: 13, color: COLORS.inkSoft, marginTop: 6 }}>{o.reason}</div>
-                {o.status === "pending" && (
-                  <div style={{ display: "flex", gap: 8, marginTop: 10 }}>
-                    <Btn variant="success" onClick={() => resolveObjection(o.id, "approved", "")}><Check size={14} /> موافقة</Btn>
-                    <Btn variant="danger" onClick={() => resolveObjection(o.id, "rejected", "")}><X size={14} /> رفض</Btn>
-                  </div>
-                )}
-              </div>
-            ))}
-          </div>
-        )}
-      </GlassCard>
-      <GlassCard>
-        <h3 style={{ fontFamily: "Cairo", fontWeight: 800, color: COLORS.ink, marginBottom: 14 }}>بلاغات محاولات التخريب</h3>
-        {data.sabotageReports.length === 0 ? <EmptyState icon={ShieldAlert} title="لا توجد بلاغات" /> : (
-          <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
-            {[...data.sabotageReports].reverse().map((r) => (
-              <div key={r.id} className="report-card">
-                <div style={{ display: "flex", justifyContent: "space-between", flexWrap: "wrap", gap: 6 }}>
-                  <span style={{ fontFamily: "Tajawal", fontWeight: 700, color: COLORS.ink }}>{empName(r.reporterId)} ← بلاغ ضد {empName(r.accusedId)}</span>
-                  <Badge color={r.status === "pending" ? COLORS.gold : COLORS.teal}>{r.status === "pending" ? "قيد المراجعة" : "تمت المراجعة"}</Badge>
-                </div>
-                <div style={{ fontFamily: "Tajawal", fontSize: 13, color: COLORS.inkSoft, marginTop: 6 }}>{r.description}</div>
-                {r.status === "pending" && <div style={{ display: "flex", gap: 8, marginTop: 10 }}><Btn variant="success" onClick={() => resolveSabotage(r.id, "reviewed", "")}><Check size={14} /> تمت المراجعة</Btn></div>}
-              </div>
-            ))}
-          </div>
-        )}
-      </GlassCard>
-    </div>
-  );
-}
-function SettingsTab({ data, changeAdminPw }) {
-  const [pw, setPw] = useState("");
-  return (
-    <GlassCard>
-      <h3 style={{ fontFamily: "Cairo", fontWeight: 800, color: COLORS.ink, marginBottom: 14 }}>إعدادات الحساب</h3>
-      <div className="mini-label" style={{ marginBottom: 6 }}>تغيير كلمة مرور مسؤول الصيانة</div>
-      <div style={{ display: "flex", gap: 8 }}>
-        <input className="input-field" type="password" placeholder="كلمة مرور جديدة" value={pw} onChange={(e) => setPw(e.target.value)} style={{ flex: 1, maxWidth: 220 }} />
-        <Btn onClick={() => { if (pw.trim()) { changeAdminPw(pw.trim()); setPw(""); } }}>حفظ</Btn>
-      </div>
-    </GlassCard>
-  );
+          <div>${s.cxEmployees?.includes(emp.id)?'<span class="badge badge-green">تجربة العميل</span>':'<span class="badge badge-blue">منطقة أخرى</span>'}</div>
+        </div>`).join('')
+    : '<div class="empty"><p>لا يوجد شفتات مسجلة</p></div>';
+
+  // Objections
+  const myObj = allObjections.filter(o=>o.employeeId===emp.id);
+  document.getElementById('emp-objections-list').innerHTML = myObj.length
+    ? myObj.map(o=>`
+        <div class="shift-item">
+          <div><div class="shift-type">شفت بتاريخ ${fmtDate(o.shiftDate)}</div><div class="shift-date">${o.reason}</div></div>
+          <span class="badge ${o.status==='pending'?'badge-gold':o.status==='approved'?'badge-green':'badge-red'}">
+            ${o.status==='pending'?'قيد المراجعة':o.status==='approved'?'مقبول':'مرفوض'}
+          </span>
+        </div>`).join('')
+    : '<div class="empty" style="padding:16px"><p>لا يوجد اعتراضات</p></div>';
+
+  // Sabotage target dropdown
+  const othEmps = allEmployees.filter(e=>e.role==='employee'&&e.id!==emp.id);
+  document.getElementById('sabotage-target').innerHTML =
+    '<option value="">-- اختاري موظفة --</option>' +
+    othEmps.map(e=>`<option value="${e.id}">${e.name}</option>`).join('');
+
+  // My sabotage reports
+  const mySab = allSabotageReports.filter(r=>r.reporterId===emp.id);
+  document.getElementById('my-sabotage-reports').innerHTML = mySab.length
+    ? mySab.map(r=>`
+        <div class="shift-item">
+          <div><div class="shift-type">بلاغ ضد: ${allEmployees.find(e=>e.id===r.targetId)?.name||'—'}</div>
+          <div class="shift-date">${r.details?.substring(0,60)||''}...</div></div>
+          <span class="badge badge-${r.status==='pending'?'gold':'blue'}">${r.status==='pending'?'قيد المراجعة':'تمت المعالجة'}</span>
+        </div>`).join('')
+    : '<div class="empty" style="padding:16px"><p>لا يوجد بلاغات</p></div>';
 }
 
-/* ---------------- لوحة مديرة الفرع ---------------- */
-function ManagerPanel({ data, user, mutate, onLogout }) {
-  const [tab, setTab] = useState("assign");
-  const month = thisMonth();
-  const myEmployees = data.employees.filter((e) => e.branchId === user.branchId);
-  const board = useLeaderboard({ ...data, employees: myEmployees }, month);
-  const resolveObjection = (id, status, note) => mutate((d) => ({
-    ...d, objections: d.objections.map((o) => o.id === id ? { ...o, status, managerNote: note } : o),
-    shifts: status === "approved" ? d.shifts.map((s) => {
-      const obj = d.objections.find((o) => o.id === id);
-      if (!obj || s.id !== obj.shiftId) return s;
-      return { ...s, customerZone: s.customerZone.filter(x => x !== obj.employeeId), otherZone: s.otherZone.filter(x => x !== obj.employeeId) };
-    }) : d.shifts,
-  }));
-  const resolveSabotage = (id, status, note) => mutate((d) => ({ ...d, sabotageReports: d.sabotageReports.map((r) => r.id === id ? { ...r, status, managerNote: note } : r) }));
-  return (
-    <div>
-      <PanelHeader title={`مرحباً، ${user.name}`} subtitle="لوحة مديرة الفرع" onLogout={onLogout} icon={Building2} />
-      <Tabs active={tab} onChange={setTab} tabs={[
-        { key: "assign", label: "تسجيل الشفت", icon: ClipboardList },
-        { key: "team", label: "الفريق والنقاط", icon: Users },
-        { key: "reports", label: "الاعتراضات والبلاغات", icon: ShieldAlert },
-      ]} />
-      {tab === "assign" && <ShiftAssignForm data={data} branchId={user.branchId} mutate={mutate} registeredBy={user.name} />}
-      {tab === "team" && (
-        <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
-          <EmployeesTab data={data} restrictBranchId={user.branchId} canManageAll={false} />
-          <GlassCard>
-            <h3 style={{ fontFamily: "Cairo", fontWeight: 800, color: COLORS.ink, marginBottom: 14 }}>ترتيب فريق الفرع</h3>
-            {board.length === 0 ? <EmptyState icon={Users} title="لا توجد بيانات بعد" /> : (
-              <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
-                {board.map((row, i) => (
-                  <div key={row.employee.id} className="rank-row" style={{ cursor: "default" }}>
-                    <span style={{ fontFamily: "Cairo", fontWeight: 800, color: COLORS.inkSoft, width: 26, textAlign: "center" }}>{i + 1}</span>
-                    <div style={{ flex: 1 }}><div style={{ fontFamily: "Tajawal", fontWeight: 700, color: COLORS.ink, fontSize: 14 }}>{row.employee.name}</div></div>
-                    <span style={{ fontFamily: "Cairo", fontWeight: 800, color: COLORS.brandDark }}>{fmtNum(row.stats.total)}</span>
-                  </div>
-                ))}
-              </div>
-            )}
-          </GlassCard>
-          <ShiftsAdminTab data={data} mutate={mutate} restrictBranchId={user.branchId} />
-        </div>
-      )}
-      {tab === "reports" && (
-        <ReportsTab
-          data={{ ...data, objections: data.objections.filter(o => myEmployees.some(e => e.id === o.employeeId)), sabotageReports: data.sabotageReports.filter(r => myEmployees.some(e => e.id === r.reporterId) || myEmployees.some(e => e.id === r.accusedId)) }}
-          resolveObjection={resolveObjection} resolveSabotage={resolveSabotage}
-        />
-      )}
+window.openObjectionForm = function() {
+  const shifts = allShifts.filter(s=>s.cxEmployees?.includes(currentUser.id)||s.otherEmployees?.includes(currentUser.id));
+  openModal(`
+    <div class="modal-title">⚠️ تقديم اعتراض على شفت</div>
+    <div class="objection-form">
+      <div class="form-group">
+        <label class="form-label">الشفت المعترض عليه</label>
+        <select class="form-select" id="obj-shift">
+          <option value="">-- اختاري الشفت --</option>
+          ${shifts.map(s=>`<option value="${s.id}">${fmtDate(s.date)} - ${s.type==='morning'?'صباحي':'مسائي'}</option>`).join('')}
+        </select>
+      </div>
+      <div class="form-group">
+        <label class="form-label">سبب الاعتراض</label>
+        <textarea class="form-textarea" id="obj-reason" placeholder="اشرحي سبب الاعتراض..."></textarea>
+      </div>
+      <button class="btn btn-danger" onclick="submitObjection()">📤 تقديم الاعتراض</button>
     </div>
-  );
+  `);
 }
-function ShiftAssignForm({ data, branchId, mutate, registeredBy }) {
-  const [date, setDate] = useState(todayISO());
-  const [type, setType] = useState("evening");
-  const [customerZone, setCustomerZone] = useState([]);
-  const [otherZone, setOtherZone] = useState([]);
-  const [saved, setSaved] = useState(false);
-  const employees = data.employees.filter((e) => e.branchId === branchId && e.active !== false);
-  const inWindow = isWithinShiftAssignWindow();
-  const toggle = (list, setList, id) => setList(list.includes(id) ? list.filter(x => x !== id) : [...list, id]);
-  const save = () => {
-    mutate((d) => ({ ...d, shifts: [...d.shifts, { id: uid(), branchId, date, type, customerZone, otherZone, registeredBy, registeredAt: Date.now() }] }));
-    setCustomerZone([]); setOtherZone([]); setSaved(true); setTimeout(() => setSaved(false), 2500);
+
+window.submitObjection = async function() {
+  const shiftId = document.getElementById('obj-shift').value;
+  const reason = document.getElementById('obj-reason').value.trim();
+  if (!shiftId||!reason) return toast('اختاري الشفت وأدخلي السبب','error');
+  const shift = allShifts.find(s=>s.id===shiftId);
+  await addDoc(collection(db,'objections'),{
+    employeeId:currentUser.id,employeeName:currentUser.name,
+    shiftId,shiftDate:shift?.date||null,reason,
+    status:'pending',timestamp:serverTimestamp()
+  });
+  await loadAll();
+  renderEmpDashboard();
+  closeModal();
+  toast('تم تقديم الاعتراض بنجاح','success');
+}
+
+window.submitSabotageReport = async function() {
+  const targetId = document.getElementById('sabotage-target').value;
+  const time = document.getElementById('sabotage-time').value;
+  const details = document.getElementById('sabotage-details').value.trim();
+  if (!targetId||!details) return toast('أكملي جميع الحقول المطلوبة','error');
+  await addDoc(collection(db,'sabotageReports'),{
+    reporterId:currentUser.id,reporterName:currentUser.name,
+    targetId,incidentTime:time,details,status:'pending',timestamp:serverTimestamp()
+  });
+  await loadAll();
+  renderEmpDashboard();
+  document.getElementById('sabotage-target').value='';
+  document.getElementById('sabotage-time').value='';
+  document.getElementById('sabotage-details').value='';
+  toast('تم إرسال البلاغ للمديرة','success');
+}
+
+// ============ MANAGER ============
+window.setShiftType = function(type, btn) {
+  shiftType = type;
+  document.querySelectorAll('.zone-box').forEach(z=>z.querySelector('.checklist')&&(z.querySelector('.checklist').innerHTML=''));
+  btn.closest('.tabs').querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
+  btn.classList.add('active');
+}
+
+window.loadShiftForm = function() {
+  const now = new Date();
+  const h = now.getHours(), m = now.getMinutes();
+  const inWindow = (h===18)||(h===19&&m===0);
+  const statusEl = document.getElementById('mgr-time-status');
+  if (statusEl) {
+    statusEl.innerHTML = inWindow
+      ? `<div class="badge badge-green" style="margin-bottom:12px">✅ نافذة التسجيل مفتوحة (6:00 - 7:00 م)</div>`
+      : `<div class="badge badge-gold" style="margin-bottom:12px">⏰ نافذة التسجيل: 6:00 - 7:00 م يومياً</div>`;
+  }
+
+  const emps = allEmployees.filter(e=>e.role==='employee'&&e.active);
+  const makeChecklist = (zoneId) => {
+    const el = document.getElementById(zoneId);
+    if (!el) return;
+    el.innerHTML = emps.map(e=>`
+      <div class="check-item">
+        <input type="checkbox" id="chk-${zoneId}-${e.id}" value="${e.id}">
+        <label for="chk-${zoneId}-${e.id}">${e.name}</label>
+      </div>`).join('');
   };
-  return (
-    <GlassCard>
-      <h3 style={{ fontFamily: "Cairo", fontWeight: 800, color: COLORS.ink, marginBottom: 6 }}>تسجيل موظفات الشفت</h3>
-      <div style={{ display: "flex", alignItems: "center", gap: 6, marginBottom: 14 }}>
-        <Info size={14} color={inWindow ? COLORS.teal : COLORS.gold} />
-        <span style={{ fontFamily: "Tajawal", fontSize: 12.5, color: inWindow ? "#2F7D67" : COLORS.inkSoft }}>
-          {inWindow ? "نافذة التسجيل الرسمية مفتوحة الآن (6–7 مساءً)" : "نافذة التسجيل الرسمية هي 6:00–7:00 مساءً، يمكنك المتابعة الآن لكن يفضل الالتزام بالتوقيت المحدد"}
-        </span>
-      </div>
-      <div style={{ display: "flex", gap: 10, marginBottom: 16, flexWrap: "wrap" }}>
-        <input type="date" className="input-field" value={date} onChange={(e) => setDate(e.target.value)} />
-        <select className="input-field" value={type} onChange={(e) => setType(e.target.value)}>
-          <option value="evening">مسائي (4:00 – 11:30م)</option>
-          <option value="morning">صباحي</option>
-        </select>
-      </div>
-      <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 16 }} className="responsive-grid">
-        <div>
-          <div className="mini-label" style={{ marginBottom: 8 }}>منطقة تجربة العميل</div>
-          <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
-            {employees.map((e) => (
-              <label key={e.id} className="check-row"><input type="checkbox" checked={customerZone.includes(e.id)} onChange={() => toggle(customerZone, setCustomerZone, e.id)} />{e.name}</label>
-            ))}
-          </div>
-        </div>
-        <div>
-          <div className="mini-label" style={{ marginBottom: 8 }}>مناطق أخرى</div>
-          <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
-            {employees.map((e) => (
-              <label key={e.id} className="check-row"><input type="checkbox" checked={otherZone.includes(e.id)} onChange={() => toggle(otherZone, setOtherZone, e.id)} />{e.name}</label>
-            ))}
-          </div>
-        </div>
-      </div>
-      {employees.length === 0 && <EmptyState icon={Users} title="لا يوجد موظفات في هذا الفرع بعد" hint="أضيفي موظفات من تبويب الفريق والنقاط" />}
-      <div style={{ marginTop: 18 }}>
-        <Btn onClick={save} disabled={employees.length === 0}><Plus size={15} /> حفظ تسجيل الشفت</Btn>
-        {saved && <span style={{ marginRight: 10, fontFamily: "Tajawal", fontSize: 12.5, color: "#2F7D67" }}>تم الحفظ بنجاح ✓</span>}
-      </div>
-    </GlassCard>
-  );
-}
+  makeChecklist('zone-cx');
+  makeChecklist('zone-other');
 
-/* ---------------- لوحة الموظفة ---------------- */
-function EmployeePanel({ data, user, mutate, onLogout }) {
-  const [tab, setTab] = useState("mypoints");
-  const month = thisMonth();
-  const stats = computeEmployeeStats(data, user.id, month);
-  const myShifts = data.shifts.filter((s) => shiftHasEmployee(s, user.id)).sort((a, b) => (b.date + b.type).localeCompare(a.date + a.type));
-  const colleagues = data.employees.filter((e) => e.branchId === user.branchId && e.id !== user.id);
-  const submitObjection = (shiftId, reason) => mutate((d) => ({ ...d, objections: [...d.objections, { id: uid(), employeeId: user.id, shiftId, reason, status: "pending" }] }));
-  const submitSabotage = (accusedId, shiftId, description) => mutate((d) => ({ ...d, sabotageReports: [...d.sabotageReports, { id: uid(), reporterId: user.id, accusedId, shiftId: shiftId || null, description, status: "pending" }] }));
-  return (
-    <div>
-      <PanelHeader title={`مرحباً، ${user.name}`} subtitle="لوحة الموظفة" onLogout={onLogout} icon={UserCog} />
-      <Tabs active={tab} onChange={setTab} tabs={[
-        { key: "mypoints", label: "نقاطي", icon: Trophy },
-        { key: "shifts", label: "سجل الشفتات", icon: ClipboardList },
-        { key: "objection", label: "اعتراض على الشفت", icon: AlertTriangle },
-        { key: "sabotage", label: "الإبلاغ عن تخريب", icon: ShieldAlert },
-      ]} />
-      {tab === "mypoints" && (
-        <GlassCard>
-          <div style={{ display: "flex", gap: 20, alignItems: "center", flexWrap: "wrap" }}>
-            <PointsRing stats={stats} size={140} />
-            <div style={{ flex: 1, minWidth: 220, display: "flex", flexDirection: "column", gap: 10 }}>
-              <LegendDot color={COLORS.gold} label="رصيد التقييمات الإيجابية" value={stats.positive} cap={CAPS.positive} />
-              <LegendDot color={COLORS.coral} label="رصيد التقييمات السلبية" value={stats.negative} cap={CAPS.negative} />
-              <LegendDot color={COLORS.violet} label="رصيد الشكاوى" value={stats.complaintsBal} cap={CAPS.complaints} />
-              <LegendDot color={COLORS.teal} label="رصيد السلامة" value={stats.safety} cap={CAPS.safety} />
+  // Objections
+  const pending = allObjections.filter(o=>o.status==='pending');
+  const mgrObj = document.getElementById('mgr-objections');
+  if (mgrObj) {
+    mgrObj.innerHTML = pending.length
+      ? pending.map(o=>`
+          <div class="shift-item" style="margin-bottom:8px">
+            <div>
+              <div class="shift-type">${o.employeeName} - ${fmtDate(o.shiftDate)}</div>
+              <div class="shift-date">${o.reason}</div>
             </div>
-          </div>
-          <div style={{ display: "flex", gap: 10, marginTop: 20, flexWrap: "wrap" }}>
-            <MiniStat label="تقييمات إيجابية" value={stats.ratingsCount.positive} />
-            <MiniStat label="تقييمات سلبية" value={stats.ratingsCount.negative} />
-            <MiniStat label="شكاوى" value={stats.complaintsThisMonth.length} />
-            <MiniStat label="حوادث سلامة" value={stats.safetyThisMonth.length} />
-            <MiniStat label="عدد الشفتات" value={stats.numShiftsInMonth} />
-          </div>
-        </GlassCard>
-      )}
-      {tab === "shifts" && (
-        <GlassCard>
-          <h3 style={{ fontFamily: "Cairo", fontWeight: 800, color: COLORS.ink, marginBottom: 14 }}>سجل شفتاتي</h3>
-          {myShifts.length === 0 ? <EmptyState icon={ClipboardList} title="لا يوجد شفتات مسجلة" /> : (
-            <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
-              {myShifts.map((s) => (
-                <div key={s.id} className="shift-log-row">
-                  <div style={{ display: "flex", justifyContent: "space-between" }}>
-                    <span style={{ fontFamily: "Tajawal", fontWeight: 700, fontSize: 13.5 }}>{s.date}</span>
-                    <Badge color={s.type === "evening" ? COLORS.violet : COLORS.teal}>{s.type === "evening" ? "مسائي" : "صباحي"}</Badge>
-                  </div>
-                  <div style={{ fontFamily: "Tajawal", fontSize: 12, color: COLORS.inkSoft, marginTop: 4 }}>المنطقة: {s.customerZone.includes(user.id) ? "تجربة العميل" : "منطقة أخرى"}</div>
-                </div>
-              ))}
+            <div style="display:flex;gap:8px">
+              <button class="btn btn-success btn-sm" onclick="resolveObjection('${o.id}','approved')">✅</button>
+              <button class="btn btn-danger btn-sm" onclick="resolveObjection('${o.id}','rejected')">❌</button>
             </div>
-          )}
-        </GlassCard>
-      )}
-      {tab === "objection" && <ObjectionForm shifts={myShifts} onSubmit={submitObjection} />}
-      {tab === "sabotage" && <SabotageForm colleagues={colleagues} shifts={myShifts} onSubmit={submitSabotage} />}
+          </div>`).join('')
+      : '<div class="empty" style="padding:16px"><p>لا يوجد اعتراضات معلقة</p></div>';
+  }
+}
+
+window.resolveObjection = async function(id, status) {
+  await updateDoc(doc(db,'objections',id),{status});
+  await loadAll();
+  loadShiftForm();
+  toast(status==='approved'?'تم قبول الاعتراض':'تم رفض الاعتراض', status==='approved'?'success':'error');
+}
+
+window.saveShiftAssignment = async function() {
+  const cxEmps = [...document.querySelectorAll('#zone-cx input:checked')].map(i=>i.value);
+  const otherEmps = [...document.querySelectorAll('#zone-other input:checked')].map(i=>i.value);
+  if (!cxEmps.length && !otherEmps.length) return toast('اختاري موظفات لإحدى المنطقتين على الأقل','error');
+
+  const today = new Date(); today.setHours(0,0,0,0);
+  await addDoc(collection(db,'shifts'),{
+    date: Timestamp.fromDate(today),
+    type: shiftType,
+    cxEmployees: cxEmps,
+    otherEmployees: otherEmps,
+    registeredBy: currentUser.id,
+    timestamp: serverTimestamp()
+  });
+  await loadAll();
+  toast('✅ تم حفظ الشفت بنجاح','success');
+}
+
+function renderMgrEmployees() {
+  const emps = allEmployees.filter(e=>e.role==='employee');
+  const el = document.getElementById('mgr-emp-list');
+  if (!el) return;
+  el.innerHTML = emps.map((e,i)=>{
+    const pts = calcPoints(e.id);
+    return `<div class="lb-row" onclick="openEmpProfile('${e.id}')">
+      <div class="rank-badge">${i+1}</div>
+      <div class="lb-info">
+        <div class="lb-name">${e.name}</div>
+        <div class="lb-sub"><span class="badge badge-green">+${pts.positiveCount}</span> <span class="badge badge-red">-${pts.negativeCount}</span></div>
+        <div class="progress-wrap"><div class="progress-bar" style="width:${(pts.total/11*100).toFixed(0)}%"></div></div>
+      </div>
+      <div class="lb-points">${pts.total.toFixed(2)}</div>
+    </div>`;
+  }).join('');
+}
+
+function renderMgrReports() {
+  const sab = allSabotageReports;
+  const el = document.getElementById('mgr-sabotage-list');
+  if (!el) return;
+  el.innerHTML = sab.length
+    ? sab.map(r=>`
+        <div class="shift-item" style="margin-bottom:8px">
+          <div>
+            <div class="shift-type">من: ${r.reporterName} ← ضد: ${allEmployees.find(e=>e.id===r.targetId)?.name||'—'}</div>
+            <div class="shift-date">${r.details?.substring(0,80)||''}${r.details?.length>80?'...':''}</div>
+          </div>
+          <span class="badge badge-${r.status==='pending'?'gold':'blue'}">${r.status==='pending'?'معلق':'تمت المعالجة'}</span>
+        </div>`).join('')
+    : '<div class="empty" style="padding:16px"><p>لا يوجد بلاغات</p></div>';
+
+  const rptEl = document.getElementById('mgr-report-content');
+  if (rptEl) {
+    const emps = allEmployees.filter(e=>e.role==='employee');
+    rptEl.innerHTML = `<div class="table-wrap"><table>
+      <thead><tr><th>الموظفة</th><th>إجمالي النقاط</th><th>إيجابية</th><th>سلبية</th><th>شكاوى</th><th>سلامة</th></tr></thead>
+      <tbody>${emps.map(e=>{const p=calcPoints(e.id);return`<tr>
+        <td><b>${e.name}</b></td>
+        <td><b style="color:var(--accent2)">${p.total.toFixed(2)}</b></td>
+        <td style="color:var(--green)">${p.positivePoints.toFixed(2)}</td>
+        <td style="color:var(--red)">${p.negativePoints.toFixed(2)}</td>
+        <td style="color:var(--gold)">${p.complaintPoints.toFixed(2)}</td>
+        <td style="color:var(--purple)">${p.safetyPoints.toFixed(2)}</td>
+      </tr>`;}).join('')}</tbody>
+    </table></div>`;
+  }
+}
+
+// ============ ADMIN ============
+function renderAdminDashboard() {
+  const emps = allEmployees.filter(e=>e.role==='employee');
+  document.getElementById('admin-quick-stats').innerHTML = `
+    <div class="card"><div class="card-icon">👩</div><div class="card-val">${emps.length}</div><div class="card-lbl">موظفات مسجلات</div></div>
+    <div class="card"><div class="card-icon">⭐</div><div class="card-val">${allReviews.filter(r=>r.type==='positive').length}</div><div class="card-lbl">تقييم إيجابي</div></div>
+    <div class="card"><div class="card-icon">⬇️</div><div class="card-val">${allReviews.filter(r=>r.type==='negative').length}</div><div class="card-lbl">تقييم سلبي</div></div>
+    <div class="card"><div class="card-icon">📋</div><div class="card-val">${allComplaints.length}</div><div class="card-lbl">شكاوى</div></div>
+    <div class="card"><div class="card-icon">📅</div><div class="card-val">${allShifts.length}</div><div class="card-lbl">شفتات</div></div>
+    <div class="card"><div class="card-icon">🛡️</div><div class="card-val">${allSafetyEvents.length}</div><div class="card-lbl">أحداث سلامة</div></div>
+  `;
+  renderAdminEmployeesTable();
+  renderAdminReviewsTable();
+  renderAdminSafetyTable();
+}
+
+function renderAdminEmployeesTable() {
+  const el = document.getElementById('admin-emp-table');
+  if (!el) return;
+  el.innerHTML = allEmployees.map(e=>{
+    const pts = e.role==='employee' ? calcPoints(e.id) : null;
+    return `<tr>
+      <td><b>${e.name}</b></td>
+      <td>${e.username}</td>
+      <td>${pts?`<b style="color:var(--accent2)">${pts.total.toFixed(2)}</b>`:'-'}</td>
+      <td>${pts?pts.shiftCount:'-'}</td>
+      <td><span class="badge ${e.active?'badge-green':'badge-red'}">${e.active?'نشطة':'موقوفة'}</span></td>
+      <td>
+        <button class="btn btn-secondary btn-sm" onclick="openEditEmployee('${e.id}')">✏️</button>
+        <button class="btn btn-danger btn-sm" onclick="deleteEmployee('${e.id}')">🗑️</button>
+      </td>
+    </tr>`;
+  }).join('');
+}
+
+function renderAdminReviewsTable() {
+  const el = document.getElementById('admin-reviews-table');
+  if (!el) return;
+  el.innerHTML = allReviews.slice(0,50).map(r=>{
+    const emp = allEmployees.find(e=>e.id===r.employeeId);
+    return `<tr>
+      <td>${fmtDate(r.timestamp)}</td>
+      <td>${emp?.name||'—'}</td>
+      <td><span class="badge ${r.type==='positive'?'badge-green':'badge-red'}">${r.type==='positive'?'إيجابي':'سلبي'}</span></td>
+      <td>${r.weight?.toFixed(2)||'—'}</td>
+      <td><span class="badge badge-${r.shiftType==='morning'?'gold':'purple'}">${r.shiftType==='morning'?'صباحي':'مسائي'}</span></td>
+    </tr>`;
+  }).join('');
+}
+
+function renderAdminSafetyTable() {
+  const el = document.getElementById('admin-safety-table');
+  if (!el) return;
+  el.innerHTML = allSafetyEvents.map(se=>{
+    const affected = (se.affectedEmployees||[]).map(id=>allEmployees.find(e=>e.id===id)?.name||id).join('، ');
+    return `<tr>
+      <td>${fmtDate(se.timestamp)}</td>
+      <td>${se.reason||'—'}</td>
+      <td style="font-size:0.8rem">${affected}</td>
+      <td><span class="badge badge-red">-1 نقطة</span></td>
+    </tr>`;
+  }).join('');
+}
+
+window.openAddEmployee = function() {
+  openModal(`
+    <div class="modal-title">👩➕ إضافة موظفة جديدة</div>
+    <div class="form-group"><label class="form-label">الاسم الكامل</label><input class="form-input" id="ne-name" placeholder="اسم الموظفة"></div>
+    <div class="form-group"><label class="form-label">اسم المستخدم</label><input class="form-input" id="ne-user" placeholder="للدخول"></div>
+    <div class="form-group"><label class="form-label">كلمة المرور</label><input class="form-input" type="password" id="ne-pass" placeholder="••••••••"></div>
+    <div class="form-group">
+      <label class="form-label">الدور</label>
+      <select class="form-select" id="ne-role">
+        <option value="employee">موظفة</option>
+        <option value="manager">مديرة فرع</option>
+      </select>
     </div>
-  );
-}
-function ObjectionForm({ shifts, onSubmit }) {
-  const [shiftId, setShiftId] = useState("");
-  const [reason, setReason] = useState("");
-  const [done, setDone] = useState(false);
-  return (
-    <GlassCard>
-      <h3 style={{ fontFamily: "Cairo", fontWeight: 800, color: COLORS.ink, marginBottom: 6 }}>اعتراض على تسجيل الشفت</h3>
-      <p style={{ fontFamily: "Tajawal", fontSize: 12.5, color: COLORS.inkSoft, marginBottom: 14 }}>إذا سُجلتِ في شفت أو منطقة عن طريق الخطأ، يمكنك تقديم اعتراض ليتم مراجعته من قبل مديرة الفرع.</p>
-      <select className="input-field" value={shiftId} onChange={(e) => setShiftId(e.target.value)} style={{ width: "100%", marginBottom: 10 }}>
-        <option value="">اختر الشفت</option>
-        {shifts.map((s) => <option key={s.id} value={s.id}>{s.date} — {s.type === "evening" ? "مسائي" : "صباحي"}</option>)}
-      </select>
-      <textarea className="input-field" placeholder="اذكري سبب الاعتراض" value={reason} onChange={(e) => setReason(e.target.value)} style={{ width: "100%", minHeight: 90, marginBottom: 12 }} />
-      <Btn disabled={!shiftId || !reason.trim()} onClick={() => { onSubmit(shiftId, reason.trim()); setShiftId(""); setReason(""); setDone(true); setTimeout(() => setDone(false), 2500); }}>إرسال الاعتراض</Btn>
-      {done && <span style={{ marginRight: 10, fontFamily: "Tajawal", fontSize: 12.5, color: "#2F7D67" }}>تم إرسال الاعتراض ✓</span>}
-    </GlassCard>
-  );
-}
-function SabotageForm({ colleagues, shifts, onSubmit }) {
-  const [accusedId, setAccusedId] = useState("");
-  const [shiftId, setShiftId] = useState("");
-  const [description, setDescription] = useState("");
-  const [done, setDone] = useState(false);
-  return (
-    <GlassCard>
-      <h3 style={{ fontFamily: "Cairo", fontWeight: 800, color: COLORS.ink, marginBottom: 6 }}>الإبلاغ عن محاولة تخريب</h3>
-      <p style={{ fontFamily: "Tajawal", fontSize: 12.5, color: COLORS.inkSoft, marginBottom: 14 }}>أداة حماية تتيح لك الإبلاغ عن أي محاولة من زميلة لإفساد تجربة العميل بهدف التأثير على تقييمك.</p>
-      <select className="input-field" value={accusedId} onChange={(e) => setAccusedId(e.target.value)} style={{ width: "100%", marginBottom: 10 }}>
-        <option value="">اختر الزميلة المُبلغ عنها</option>
-        {colleagues.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
-      </select>
-      <select className="input-field" value={shiftId} onChange={(e) => setShiftId(e.target.value)} style={{ width: "100%", marginBottom: 10 }}>
-        <option value="">الشفت المتعلق بالبلاغ (اختياري)</option>
-        {shifts.map((s) => <option key={s.id} value={s.id}>{s.date} — {s.type === "evening" ? "مسائي" : "صباحي"}</option>)}
-      </select>
-      <textarea className="input-field" placeholder="صفي ما حدث بالتفصيل" value={description} onChange={(e) => setDescription(e.target.value)} style={{ width: "100%", minHeight: 90, marginBottom: 12 }} />
-      <Btn variant="danger" disabled={!accusedId || !description.trim()} onClick={() => { onSubmit(accusedId, shiftId, description.trim()); setAccusedId(""); setShiftId(""); setDescription(""); setDone(true); setTimeout(() => setDone(false), 2500); }}>إرسال البلاغ</Btn>
-      {done && <span style={{ marginRight: 10, fontFamily: "Tajawal", fontSize: 12.5, color: "#2F7D67" }}>تم إرسال البلاغ ✓</span>}
-    </GlassCard>
-  );
+    <button class="btn btn-primary btn-block" onclick="saveNewEmployee()">💾 حفظ</button>
+  `);
 }
 
-/* ---------------- المكون الرئيسي ---------------- */
-function App() {
-  const { data, loading, error, mutate } = useAppData();
-  const [view, setView] = useState("public");
-  const [user, setUser] = useState(null);
-  const handleLogin = (u) => { setUser(u); setView(u.role); };
-  const handleLogout = () => { setUser(null); setView("public"); };
+window.saveNewEmployee = async function() {
+  const name=document.getElementById('ne-name').value.trim();
+  const username=document.getElementById('ne-user').value.trim();
+  const password=document.getElementById('ne-pass').value.trim();
+  const role=document.getElementById('ne-role').value;
+  if (!name||!username||!password) return toast('أكملي جميع الحقول','error');
+  await addDoc(collection(db,'employees'),{name,username,password,role,active:true,createdAt:serverTimestamp()});
+  await loadAll();
+  renderAdminDashboard();
+  closeModal();
+  toast('تم إضافة الموظفة بنجاح ✅','success');
+}
 
-  return (
-    <div className="app-root" dir="rtl">
-      <div className="bg-mesh" />
-      <div className="bg-blob" style={{ width: 340, height: 340, top: "6%", right: "8%", background: COLORS.pink }} />
-      <div className="bg-blob" style={{ width: 300, height: 300, bottom: "4%", left: "6%", background: COLORS.sky, animationDelay: "6s" }} />
-      <div className="bg-blob" style={{ width: 260, height: 260, top: "45%", left: "40%", background: COLORS.lilac, animationDelay: "12s" }} />
-      <div style={{ maxWidth: 1080, margin: "0 auto", padding: "0 18px 60px" }}>
-        <div className="top-nav">
-          <div className="brand-title"><Sparkles size={20} color={COLORS.brandDark} /> منافسة جودة الخدمة</div>
-          {view === "public" && <Btn onClick={() => setView("login")}><LogIn size={15} /> تسجيل الدخول</Btn>}
-          {view === "login" && <Btn variant="ghost" onClick={() => setView("public")}><ArrowRight size={15} /> اللوحة العامة</Btn>}
-        </div>
-        {(loading || !data) && !error ? (
-          <div style={{ display: "flex", flexDirection: "column", alignItems: "center", padding: 60, gap: 10 }}>
-            <Loader2 size={26} style={{ animation: "spin 1s linear infinite" }} />
-            <span style={{ fontFamily: "Tajawal", color: COLORS.inkSoft }}>جاري تحميل البيانات...</span>
-          </div>
-        ) : error && !data ? (
-          <div style={{ background: "rgba(232,141,157,0.15)", border: "1px solid rgba(232,141,157,0.4)", color: "#B85468", padding: "16px 18px", borderRadius: 14, fontFamily: "Tajawal", fontSize: 13.5, lineHeight: 1.8 }}>
-            {error}
-          </div>
-        ) : (
-          <>
-            {error && <div style={{ background: "rgba(232,141,157,0.15)", border: "1px solid rgba(232,141,157,0.4)", color: "#B85468", padding: "10px 14px", borderRadius: 12, marginBottom: 14, fontFamily: "Tajawal", fontSize: 13 }}>{error}</div>}
-            {view === "public" && <PublicDashboard data={data} />}
-            {view === "login" && <LoginScreen data={data} onLogin={handleLogin} onBack={() => setView("public")} />}
-            {view === "admin" && user && <AdminPanel data={data} mutate={mutate} onLogout={handleLogout} />}
-            {view === "manager" && user && <ManagerPanel data={data} user={user} mutate={mutate} onLogout={handleLogout} />}
-            {view === "employee" && user && <EmployeePanel data={data} user={user} mutate={mutate} onLogout={handleLogout} />}
-          </>
-        )}
+window.openEditEmployee = function(id) {
+  const emp = allEmployees.find(e=>e.id===id);
+  if (!emp) return;
+  openModal(`
+    <div class="modal-title">✏️ تعديل بيانات ${emp.name}</div>
+    <div class="form-group"><label class="form-label">الاسم الكامل</label><input class="form-input" id="ee-name" value="${emp.name}"></div>
+    <div class="form-group"><label class="form-label">اسم المستخدم</label><input class="form-input" id="ee-user" value="${emp.username}"></div>
+    <div class="form-group"><label class="form-label">كلمة المرور الجديدة</label><input class="form-input" type="password" id="ee-pass" placeholder="اتركي فارغاً للإبقاء"></div>
+    <div class="form-group">
+      <label class="form-label">الحالة</label>
+      <select class="form-select" id="ee-status">
+        <option value="true" ${emp.active?'selected':''}>نشطة</option>
+        <option value="false" ${!emp.active?'selected':''}>موقوفة</option>
+      </select>
+    </div>
+    <button class="btn btn-primary btn-block" onclick="saveEditEmployee('${id}')">💾 حفظ التعديلات</button>
+  `);
+}
+
+window.saveEditEmployee = async function(id) {
+  const name=document.getElementById('ee-name').value.trim();
+  const username=document.getElementById('ee-user').value.trim();
+  const pass=document.getElementById('ee-pass').value.trim();
+  const active=document.getElementById('ee-status').value==='true';
+  const upd = {name,username,active};
+  if (pass) upd.password=pass;
+  await updateDoc(doc(db,'employees',id),upd);
+  await loadAll();
+  renderAdminDashboard();
+  closeModal();
+  toast('تم حفظ التعديلات ✅','success');
+}
+
+window.deleteEmployee = async function(id) {
+  if (!confirm('هل أنت متأكدة من حذف هذه الموظفة؟')) return;
+  await deleteDoc(doc(db,'employees',id));
+  await loadAll();
+  renderAdminDashboard();
+  toast('تم حذف الموظفة','info');
+}
+
+window.openAddReview = function() {
+  const emps = allEmployees.filter(e=>e.role==='employee');
+  openModal(`
+    <div class="modal-title">⭐ إضافة تقييم</div>
+    <div class="form-group">
+      <label class="form-label">الموظفة</label>
+      <select class="form-select" id="rv-emp">
+        <option value="">-- اختاري --</option>
+        ${emps.map(e=>`<option value="${e.id}">${e.name}</option>`).join('')}
+      </select>
+    </div>
+    <div class="form-group">
+      <label class="form-label">نوع التقييم</label>
+      <select class="form-select" id="rv-type">
+        <option value="positive">⬆️ إيجابي (+0.25)</option>
+        <option value="negative">⬇️ سلبي (-0.5)</option>
+      </select>
+    </div>
+    <div class="form-group">
+      <label class="form-label">نوع الشفت</label>
+      <select class="form-select" id="rv-shift">
+        <option value="evening">🌙 مسائي</option>
+        <option value="morning">☀️ صباحي</option>
+      </select>
+    </div>
+    <div class="form-group">
+      <label class="form-label">ملاحظة (اختياري)</label>
+      <input class="form-input" id="rv-note" placeholder="ملاحظة التقييم">
+    </div>
+    <button class="btn btn-primary btn-block" onclick="saveReview()">💾 حفظ</button>
+  `);
+}
+
+window.saveReview = async function() {
+  const empId=document.getElementById('rv-emp').value;
+  const type=document.getElementById('rv-type').value;
+  const shiftType=document.getElementById('rv-shift').value;
+  const note=document.getElementById('rv-note').value.trim();
+  if (!empId) return toast('اختاري الموظفة','error');
+
+  // Find how many employees were in CX zone during latest shift of that type
+  const latestShift = allShifts.find(s=>s.type===shiftType);
+  const cxCount = latestShift?.cxEmployees?.length || 1;
+  const weight = type==='positive' ? (0.25/cxCount) : (0.5/cxCount);
+
+  await addDoc(collection(db,'reviews'),{
+    employeeId:empId,type,shiftType,note,weight,
+    timestamp:serverTimestamp()
+  });
+  await loadAll();
+  renderAdminDashboard();
+  closeModal();
+  toast('تم إضافة التقييم ✅','success');
+}
+
+window.openAddComplaint = function() {
+  const emps = allEmployees.filter(e=>e.role==='employee');
+  openModal(`
+    <div class="modal-title">📋 إضافة شكوى</div>
+    <div class="form-group">
+      <label class="form-label">الموظفة</label>
+      <select class="form-select" id="cp-emp">
+        <option value="">-- اختاري --</option>
+        ${emps.map(e=>`<option value="${e.id}">${e.name}</option>`).join('')}
+      </select>
+    </div>
+    <div class="form-group">
+      <label class="form-label">تفاصيل الشكوى</label>
+      <textarea class="form-textarea" id="cp-details" placeholder="تفاصيل الشكوى..."></textarea>
+    </div>
+    <button class="btn btn-primary btn-block" onclick="saveComplaint()">💾 حفظ</button>
+  `);
+}
+
+window.saveComplaint = async function() {
+  const empId=document.getElementById('cp-emp').value;
+  const details=document.getElementById('cp-details').value.trim();
+  if (!empId||!details) return toast('أكملي جميع الحقول','error');
+  await addDoc(collection(db,'complaints'),{employeeId:empId,details,timestamp:serverTimestamp()});
+  await loadAll();
+  renderAdminDashboard();
+  closeModal();
+  toast('تم تسجيل الشكوى ✅','success');
+}
+
+window.openSafetyDeduction = function() {
+  const emps = allEmployees.filter(e=>e.role==='employee');
+  openModal(`
+    <div class="modal-title">🛡️⚡ تطبيق خصم سلامة</div>
+    <p style="color:var(--text2);font-size:0.85rem;margin-bottom:16px">
+      يُطبَّق هذا الخصم على جميع الموظفات المختارات (-1 نقطة من رصيد السلامة)
+    </p>
+    <div class="form-group">
+      <label class="form-label">الموظفات المتأثرات (متعدد)</label>
+      <div class="checklist" style="max-height:200px;overflow-y:auto">
+        ${emps.map(e=>`<div class="check-item"><input type="checkbox" id="sf-${e.id}" value="${e.id}"><label for="sf-${e.id}">${e.name}</label></div>`).join('')}
       </div>
     </div>
-  );
+    <div class="form-group">
+      <label class="form-label">سبب خصم السلامة</label>
+      <input class="form-input" id="sf-reason" placeholder="سبب الخصم">
+    </div>
+    <button class="btn btn-danger btn-block" onclick="saveSafetyDeduction()">⚡ تطبيق الخصم</button>
+  `);
 }
 
-ReactDOM.createRoot(document.getElementById("root")).render(<App />);
+window.saveSafetyDeduction = async function() {
+  const affected = [...document.querySelectorAll('[id^="sf-"]:checked')].map(i=>i.value);
+  const reason = document.getElementById('sf-reason').value.trim();
+  if (!affected.length||!reason) return toast('اختاري الموظفات وأدخلي السبب','error');
+  await addDoc(collection(db,'safetyEvents'),{affectedEmployees:affected,reason,timestamp:serverTimestamp()});
+  await loadAll();
+  renderAdminDashboard();
+  closeModal();
+  toast('تم تطبيق خصم السلامة ✅','success');
+}
+
+window.openResetMonth = function() {
+  openModal(`
+    <div class="modal-title" style="color:var(--red)">⚠️ إعادة ضبط الشهر</div>
+    <p style="color:var(--text2);margin-bottom:20px">
+      هذا الإجراء سيؤدي إلى أرشفة جميع التقييمات والشكاوى وبيانات الشهر الحالي وبدء دورة جديدة.
+      <br><br><b style="color:var(--red)">لا يمكن التراجع عن هذا الإجراء!</b>
+    </p>
+    <button class="btn btn-danger btn-block" onclick="confirmReset()">🔄 تأكيد إعادة الضبط</button>
+    <button class="btn btn-secondary btn-block" style="margin-top:8px" onclick="closeModal()">إلغاء</button>
+  `);
+}
+
+window.confirmReset = async function() {
+  // Archive reviews
+  for (const r of allReviews) {
+    await addDoc(collection(db,'reviews_archive'),{...r, archivedAt:serverTimestamp()});
+    await deleteDoc(doc(db,'reviews',r.id));
+  }
+  for (const c of allComplaints) {
+    await addDoc(collection(db,'complaints_archive'),{...c, archivedAt:serverTimestamp()});
+    await deleteDoc(doc(db,'complaints',c.id));
+  }
+  for (const se of allSafetyEvents) {
+    await deleteDoc(doc(db,'safetyEvents',se.id));
+  }
+  await loadAll();
+  renderAdminDashboard();
+  closeModal();
+  toast('تم إعادة الضبط وبدء دورة جديدة ✅','success');
+}
+
+// ============ HELPERS ============
+function fmtDate(ts) {
+  if (!ts) return '—';
+  const d = ts?.toDate ? ts.toDate() : new Date(ts);
+  return d.toLocaleDateString('ar-SA',{year:'numeric',month:'short',day:'numeric'});
+}
+
+window.publicTab = function(tab, btn) {
+  document.getElementById('public-leaderboard').style.display = tab==='leaderboard'?'block':'none';
+  document.getElementById('public-stats').style.display = tab==='stats'?'block':'none';
+  document.querySelectorAll('.nav-btn').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+  if (tab==='stats') renderStatsCards();
+}
+
+window.empTab = function(tab, btn) {
+  ['dashboard','shifts','report'].forEach(t=>{
+    const el=document.getElementById(`emp-${t}`);
+    if(el) el.style.display=t===tab?'block':'none';
+  });
+  document.querySelectorAll('#view-employee .nav-btn').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+}
+
+window.mgrTab = function(tab, btn) {
+  ['today','employees','reports'].forEach(t=>{
+    const el=document.getElementById(`mgr-${t}`);
+    if(el) el.style.display=t===tab?'block':'none';
+  });
+  document.querySelectorAll('#view-manager .nav-btn').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+  if (tab==='employees') renderMgrEmployees();
+  if (tab==='reports') renderMgrReports();
+}
+
+window.adminTab = function(tab, btn) {
+  ['overview','employees','reviews','safety'].forEach(t=>{
+    const el=document.getElementById(`admin-${t}`);
+    if(el) el.style.display=t===tab?'block':'none';
+  });
+  document.querySelectorAll('#view-admin .nav-btn').forEach(b=>b.classList.remove('active'));
+  if (btn) btn.classList.add('active');
+}
+
+window.showView = function(id) {
+  document.querySelectorAll('.view').forEach(v=>v.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  if (id==='view-public') { renderLeaderboard('lb-list'); renderHeroStats(); }
+}
+
+window.openModal = function(html) {
+  document.getElementById('modal-body').innerHTML = html;
+  document.getElementById('modal-overlay').classList.remove('hidden');
+}
+window.closeModal = function() {
+  document.getElementById('modal-overlay').classList.add('hidden');
+}
+document.getElementById('modal-overlay').addEventListener('click', function(e) {
+  if (e.target === this) closeModal();
+});
+
+window.toast = function(msg, type='info') {
+  const el = document.createElement('div');
+  el.className = `toast ${type}`;
+  el.textContent = msg;
+  document.getElementById('toast-container').appendChild(el);
+  setTimeout(()=>el.remove(), 3500);
+}
+
+// ============ INIT ============
+async function init() {
+  const bar = document.getElementById('loadBar');
+  let p = 0;
+  const iv = setInterval(()=>{ p=Math.min(p+8,90); bar.style.width=p+'%'; },100);
+
+  await seedIfEmpty();
+  await loadAll();
+
+  clearInterval(iv);
+  bar.style.width='100%';
+  setTimeout(()=>{
+    document.getElementById('loading').style.opacity='0';
+    setTimeout(()=>{ document.getElementById('loading').style.display='none'; },500);
+    renderLeaderboard('lb-list');
+    renderHeroStats();
+  },400);
+}
+
+init();
 </script>
-
-<style>
-  @import url('https://fonts.googleapis.com/css2?family=Cairo:wght@600;700;800&family=Tajawal:wght@400;500;700&display=swap');
-  * { box-sizing: border-box; }
-  .app-root { min-height: 100vh; font-family: 'Tajawal', sans-serif; color: #33415C; position: relative; overflow-x: hidden; }
-  .bg-mesh {
-    position: fixed; inset: 0; z-index: -1;
-    background:
-      radial-gradient(700px 500px at 12% 8%, rgba(234,244,251,0.95), transparent 60%),
-      radial-gradient(800px 600px at 88% 15%, rgba(251,234,242,0.9), transparent 60%),
-      radial-gradient(900px 700px at 50% 95%, rgba(241,236,251,0.85), transparent 65%),
-      linear-gradient(160deg, #F3F8FC 0%, #FAF2F6 55%, #F4F0FB 100%);
-  }
-  .bg-blob { position: fixed; border-radius: 50%; filter: blur(60px); z-index: -1; opacity: 0.55; animation: float 22s ease-in-out infinite; }
-  @keyframes float { 0%, 100% { transform: translate(0,0) scale(1); } 50% { transform: translate(30px,-25px) scale(1.06); } }
-  @keyframes spin { to { transform: rotate(360deg); } }
-  .glass-card { background: rgba(255,255,255,0.58); backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px); border: 1px solid rgba(255,255,255,0.7); border-radius: 22px; padding: 20px; box-shadow: 0 8px 30px rgba(91,107,133,0.10); }
-  .stat-tile { display: flex; align-items: center; gap: 12px; padding: 16px 18px; flex: 1; min-width: 190px; }
-  .btn-base { display: inline-flex; align-items: center; gap: 6px; justify-content:center; font-family: 'Tajawal', sans-serif; font-weight: 700; font-size: 13.5px; padding: 9px 16px; border-radius: 12px; border: none; transition: transform 0.15s, box-shadow 0.15s; }
-  .btn-base:hover { transform: translateY(-1px); box-shadow: 0 4px 12px rgba(91,107,133,0.18); }
-  .full-w { width: 100%; }
-  .input-field { font-family: 'Tajawal', sans-serif; font-size: 13.5px; color: #33415C; background: rgba(255,255,255,0.65); border: 1px solid rgba(51,65,92,0.15); border-radius: 10px; padding: 9px 12px; outline: none; }
-  .input-field:focus { border-color: #6E85B7; }
-  .rank-row { display: flex; align-items: center; gap: 10px; background: rgba(255,255,255,0.5); border-radius: 14px; padding: 10px 14px; border: none; cursor: pointer; width: 100%; text-align: right; transition: background 0.15s; }
-  .rank-row:hover { background: rgba(255,255,255,0.75); }
-  .shift-log-row { background: rgba(255,255,255,0.5); border-radius: 14px; padding: 10px 14px; }
-  .list-row { display: flex; align-items: center; gap: 10px; background: rgba(255,255,255,0.5); border-radius: 14px; padding: 10px 14px; border: none; }
-  .report-card { background: rgba(255,255,255,0.55); border-radius: 14px; padding: 12px 14px; }
-  .shift-expand { background: rgba(255,255,255,0.45); border-radius: 14px; padding: 14px; margin-top: 6px; }
-  .mini-label { font-family: 'Tajawal'; font-size: 12px; font-weight: 700; color: #5B6B85; }
-  .tabs-row { display: flex; gap: 6px; overflow-x: auto; margin-bottom: 18px; padding-bottom: 4px; }
-  .tab-btn { display: flex; align-items: center; gap: 6px; white-space: nowrap; font-family: 'Tajawal', sans-serif; font-weight: 700; font-size: 13px; color: #5B6B85; background: rgba(255,255,255,0.45); border: 1px solid rgba(255,255,255,0.6); border-radius: 999px; padding: 8px 16px; cursor: pointer; }
-  .tab-active { background: linear-gradient(135deg, #6E85B7, #4F639A); color: white; border-color: transparent; }
-  .role-btn { display: flex; align-items: center; gap: 10px; width: 100%; padding: 14px 16px; border-radius: 14px; background: rgba(255,255,255,0.55); border: 1px solid rgba(255,255,255,0.7); cursor: pointer; font-family: 'Tajawal', sans-serif; font-weight: 700; font-size: 14px; color: #33415C; }
-  .role-btn:hover { background: rgba(255,255,255,0.8); }
-  .icon-btn { width: 30px; height: 30px; border-radius: 10px; background: rgba(255,255,255,0.6); border: none; display: flex; align-items: center; justify-content: center; cursor: pointer; color: #33415C; }
-  .check-row { display: flex; align-items: center; gap: 8px; font-family: 'Tajawal'; font-size: 13.5px; color: #33415C; cursor: pointer; }
-  .modal-overlay { position: fixed; inset: 0; background: rgba(51,65,92,0.35); backdrop-filter: blur(4px); display: flex; align-items: center; justify-content: center; z-index: 50; padding: 16px; }
-  .modal-panel { background: rgba(255,255,255,0.9); backdrop-filter: blur(20px); border-radius: 22px; padding: 24px; width: 100%; max-width: 520px; max-height: 88vh; overflow-y: auto; box-shadow: 0 20px 60px rgba(51,65,92,0.25); }
-  .top-nav { display: flex; align-items: center; justify-content: space-between; padding: 16px 0 26px; flex-wrap: wrap; gap: 10px; }
-  .brand-title { font-family: 'Cairo', sans-serif; font-weight: 800; font-size: 20px; color: #33415C; display: flex; align-items: center; gap: 8px; }
-  @media (max-width: 760px) { .responsive-grid { grid-template-columns: 1fr !important; } }
-</style>
 </body>
 </html>
